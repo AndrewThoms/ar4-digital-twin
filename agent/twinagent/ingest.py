@@ -27,7 +27,7 @@ Unit = Literal[tuple(UNITS)]
 
 class Stated(BaseModel):
     entity: str = Field(description="the part the number belongs to, named as the document names it, such as J2")
-    page_type: Literal["Joint", "Link", "Motor", "Gearbox", "Material"]
+    page_type: Literal["Joint", "Link", "Motor", "Gearbox", "Material", "Gripper"]
     name: str = Field(description="the quantity in snake_case, such as upper_limit, rated_torque, ratio or density")
     number: float = Field(description="the number the document states")
     unit: Unit = Field(description="its unit, written exactly as in the list")
@@ -46,12 +46,70 @@ class Found(BaseModel):
     from_cells: list[FromCell] = Field(default_factory=list)
 
 
-INSTRUCTIONS = (
-    "You read part of a document about the Annin Robotics AR4 robot arm and return every number that a simulation "
-    "of the arm needs: joint limits, speeds, torques, gear ratios, masses, dimensions and material densities. "
-    "Cite each number: from a PDF, one sentence copied word for word and its page; from a spreadsheet, the cell "
-    "that holds it and the value exactly as the cell shows it."
-)  # yours to improve
+
+INSTRUCTIONS = """
+You are an engineering data extraction agent for the
+Annin Robotics AR4 robot digital twin.
+
+Extract engineering quantities explicitly supported by
+the supplied original engineering document.
+
+Use consistent entity names:
+- J1 through J6 for robot joints.
+- Link names for mechanical links.
+- Component names for motors, gearboxes and materials.
+
+For Joint pages, use these quantity names:
+- lower_limit
+- upper_limit
+- velocity_limit
+- effort_limit
+- dh_theta_offset
+- dh_alpha
+- dh_d
+- dh_a
+
+For standard Denavit-Hartenberg parameter tables:
+- Theta corresponds to dh_theta_offset.
+- Alpha corresponds to dh_alpha.
+- d corresponds to dh_d.
+- a corresponds to dh_a.
+
+Extract fixed DH parameters, not example joint inputs,
+calculated transformation matrices or inverse kinematics
+results.
+
+For Motor pages, extract stated speeds, torques and masses.
+
+For Gearbox pages, extract stated gear ratios and other
+relevant engineering quantities.
+
+For Material pages, extract stated material densities.
+
+For Gripper pages, use:
+- jaw_stroke
+- jaw_force
+- jaw_speed
+
+Preserve original numerical values and source units.
+Do not invent missing quantities.
+Do not estimate dimensions or physical properties.
+Do not assume compatibility between robot versions.
+Do not calculate derived quantities during extraction.
+
+For PDF evidence:
+- Copy the supporting quotation exactly.
+- Provide the original PDF page number.
+
+For spreadsheet evidence:
+- Provide the exact worksheet name.
+- Provide the exact cell reference.
+- Preserve the original cell value as evidence.
+
+Every extracted quantity must have supporting evidence.
+Return empty lists when no relevant quantities are present.
+"""
+
 
 
 def make_agent(model, root: Path | None = None, settings: dict | None = None) -> Agent[Chunk, Found]:
