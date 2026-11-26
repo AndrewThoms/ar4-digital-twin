@@ -268,19 +268,47 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         relative = f"{folder}/{filename}"
         page_path = root / relative
 
-        quantities = {}
-        sources = []
+        # Load existing page information when available.
+        existing_page = page_path.exists()
+
+        if existing_page:
+            existing_content = page_path.read_text(encoding="utf-8")
+
+            sections = existing_content.split("---", 2)
+
+            if len(sections) != 3 or sections[0].strip():
+                raise ValueError(
+                    f"Invalid frontmatter: {relative}"
+                )
+
+            frontmatter = yaml.safe_load(sections[1])
+
+            if not isinstance(frontmatter, dict):
+                raise ValueError(
+                    f"Invalid page metadata: {relative}"
+                )
+
+            if (
+                frontmatter.get("type") != page_type
+                or frontmatter.get("title") != entity
+            ):
+                raise ValueError(
+                    f"Page identity conflict: {relative}"
+                )
+
+            quantities = frontmatter.get("quantities", {})
+            sources = frontmatter.get("sources", [])
+
+        else:
+            frontmatter = {}
+            quantities = {}
+            sources = []
 
         for item in items:
 
-            if item.name in quantities:
-                raise ValueError(
-                    f"Duplicate quantity: {entity}/{item.name}"
-                )
-
             source_id = f"source-{item.name.replace('_', '-')}"
 
-            quantities[item.name] = {
+            new_quantity = {
                 "value": item.number,
                 "unit": item.unit,
                 "source": source_id,
@@ -296,6 +324,39 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
             if item.sheet is not None:
                 source["sheet"] = item.sheet
 
+            if item.name in quantities:
+
+                existing_quantity = quantities[item.name]
+
+                existing_source = next(
+                    (
+                        s for s in sources
+                        if s["id"] == existing_quantity.get("source")
+                    ),
+                    None,
+                )
+
+                # Identical extraction: nothing needs to change.
+                if (
+                    existing_quantity == new_quantity
+                    and existing_source == source
+                ):
+                    print(
+                        f"Unchanged: {entity}/{item.name}"
+                    )
+                    continue
+
+                # Do not silently replace existing engineering data.
+                raise ValueError(
+                    f"Conflicting quantity: {entity}/{item.name}"
+                )
+
+            if any(s["id"] == source_id for s in sources):
+                raise ValueError(
+                    f"Duplicate source ID: {entity}/{source_id}"
+                )
+
+            quantities[item.name] = new_quantity
             sources.append(source)
 
         # Calculate the fixed standard DH theta offset.
@@ -312,7 +373,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                     f"Expected radians for {entity}"
                 )
 
-            quantities["dh_theta_offset"] = {
+            derived_offset = {
                 "value": theta["value"] - q["value"],
                 "unit": "rad",
                 "formula": (
@@ -321,7 +382,17 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                 ),
             }
 
-        frontmatter = {
+            if (
+                "dh_theta_offset" in quantities
+                and quantities["dh_theta_offset"] != derived_offset
+            ):
+                raise ValueError(
+                    f"Conflicting derived DH offset: {entity}"
+                )
+
+            quantities["dh_theta_offset"] = derived_offset
+
+        frontmatter.update({
             "type": page_type,
             "title": entity,
             "generated": {
@@ -330,7 +401,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
             },
             "quantities": quantities,
             "sources": sources,
-        }
+        })
 
         body = (
             f"# {entity}\n\n"
@@ -394,15 +465,22 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
         page_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Prevent accidental overwriting of existing pages.
-        if page_path.exists():
-            raise FileExistsError(page_path)
+        # Write to a temporary file before replacing the page.
+        temporary_path = page_path.with_suffix(".md.tmp")
 
-        page_path.write_text(content, encoding="utf-8")
+        temporary_path.write_text(
+            content,
+            encoding="utf-8",
+        )
+
+        temporary_path.replace(page_path)
 
         written.append(relative)
 
-        print(f"Created: {relative}")
+        if existing_page:
+            print(f"Updated: {relative}")
+        else:
+            print(f"Created: {relative}")
 
     # Create or update the root index.
     index_path = root / "index.md"
@@ -432,7 +510,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         f"\n## {date.today().isoformat()}\n\n"
         f"- Ingested `{document.name}`.\n"
         f"- Extracted {len(found.from_cells)} spreadsheet quantities.\n"
-        f"- Created {len(written)} concept pages.\n"
+        f"- Created or updated {len(written)} concept pages.\n"
     )
 
     log_path.write_text(log, encoding="utf-8")

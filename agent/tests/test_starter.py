@@ -298,3 +298,179 @@ def test_the_same_freecad_call_made_too_often_in_a_row_is_refused():
         anyio.run(call, rect)
     anyio.run(call, dict(rect, height=60))  # a changed call goes through
     assert len(made) == 4
+
+
+def test_write_pages_merges_quantities(tmp_path):
+    import yaml
+    from openpyxl import Workbook
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "test-merge.xlsx"
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "DH"
+    sheet["B2"] = 100
+    sheet["C2"] = 90
+    workbook.save(document)
+    workbook.close()
+
+    first = ingest.Found(
+        from_cells=[
+            ingest.FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="dh_d",
+                number=100,
+                unit="mm",
+                value="100",
+                cell="B2",
+                sheet="DH",
+            )
+        ]
+    )
+
+    second = ingest.Found(
+        from_cells=[
+            ingest.FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="upper_limit",
+                number=90,
+                unit="deg",
+                value="90",
+                cell="C2",
+                sheet="DH",
+            )
+        ]
+    )
+
+    ingest.write_pages(root, document, first)
+    ingest.write_pages(root, document, second)
+
+    page = root / "joints" / "j1.md"
+
+    frontmatter = yaml.safe_load(
+        page.read_text().split("---", 2)[1]
+    )
+
+    quantities = frontmatter["quantities"]
+
+    assert quantities["dh_d"]["value"] == 100
+    assert quantities["upper_limit"]["value"] == 90
+    assert len(frontmatter["sources"]) == 2
+
+    assert "[^source-dh-d]" in page.read_text()
+    assert "[^source-upper-limit]" in page.read_text()
+
+def test_write_pages_rejects_conflicts(tmp_path):
+    from openpyxl import Workbook
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "test-conflict.xlsx"
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "DH"
+    sheet["B2"] = 100
+    sheet["C2"] = 200
+    workbook.save(document)
+    workbook.close()
+
+    first = ingest.Found(
+        from_cells=[
+            ingest.FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="dh_d",
+                number=100,
+                unit="mm",
+                value="100",
+                cell="B2",
+                sheet="DH",
+            )
+        ]
+    )
+
+    conflict = ingest.Found(
+        from_cells=[
+            ingest.FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="dh_d",
+                number=200,
+                unit="mm",
+                value="200",
+                cell="C2",
+                sheet="DH",
+            )
+        ]
+    )
+
+    ingest.write_pages(root, document, first)
+
+    page = root / "joints" / "j1.md"
+    original = page.read_text()
+
+    with pytest.raises(
+        ValueError,
+        match="Conflicting quantity",
+    ):
+        ingest.write_pages(root, document, conflict)
+
+    assert page.read_text() == original
+
+
+def test_write_pages_skips_identical_quantities(tmp_path):
+    import yaml
+    from openpyxl import Workbook
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "test-duplicate.xlsx"
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "DH"
+    sheet["B2"] = 100
+    workbook.save(document)
+    workbook.close()
+
+    found = ingest.Found(
+        from_cells=[
+            ingest.FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="dh_d",
+                number=100,
+                unit="mm",
+                value="100",
+                cell="B2",
+                sheet="DH",
+            )
+        ]
+    )
+
+    ingest.write_pages(root, document, found)
+    ingest.write_pages(root, document, found)
+
+    page = root / "joints" / "j1.md"
+
+    frontmatter = yaml.safe_load(
+        page.read_text().split("---", 2)[1]
+    )
+
+    assert len(frontmatter["quantities"]) == 1
+    assert len(frontmatter["sources"]) == 1
+
+    index = (root / "index.md").read_text()
+
+    assert index.count("joints/j1.md") == 1        
