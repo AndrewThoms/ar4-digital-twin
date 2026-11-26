@@ -145,13 +145,121 @@ def test_the_cad_agent_reads_quantities_from_the_kdb(repo):
         tool(ctx, "links/link-9.md")
 
 
-def test_commands_still_to_write_say_so(tmp_path, gears, capsys, monkeypatch):
-    (tmp_path / "kdb.toml").write_text('base_url = "http://localhost:1/v1"\nmodel = "m"\n')
-    monkeypatch.setattr(ingest, "extraction_agent", lambda *a, **k: type("A", (), {
-        "run_sync": lambda self, prompt, deps: type("R", (), {"output": ingest.Found()})()})())
-    assert cli.main(["--config", str(tmp_path / "kdb.toml"), "--kdb", str(tmp_path / "kdb"), "ingest", str(gears)]) == 2
-    assert "not written yet" in capsys.readouterr().err
+def test_ingest_handles_empty_extraction(
+    tmp_path, gears, capsys, monkeypatch
+):
+    (tmp_path / "kdb.toml").write_text(
+        'base_url = "http://localhost:1/v1"\nmodel = "m"\n'
+    )
 
+    monkeypatch.setattr(
+        ingest,
+        "extraction_agent",
+        lambda *a, **k: type("A", (), {
+            "run_sync": lambda self, prompt, deps: type(
+                "R", (), {"output": ingest.Found()}
+            )()
+        })()
+    )
+
+    root = tmp_path / "kdb"
+
+    assert cli.main([
+        "--config", str(tmp_path / "kdb.toml"),
+        "--kdb", str(root),
+        "ingest", str(gears)
+    ]) == 0
+
+    assert "No engineering quantities extracted." in (
+        capsys.readouterr().out
+    )
+
+    assert not list(root.rglob("*.md"))
+
+def test_write_pages_creates_grounded_joint_page(tmp_path):
+    import yaml
+    from openpyxl import Workbook
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "test-dh.xlsx"
+
+    # Synthetic spreadsheet for offline testing.
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "DH"
+    sheet["B2"] = 1.5
+    sheet["C2"] = 0.5
+    workbook.save(document)
+    workbook.close()
+
+    found = ingest.Found(
+        from_cells=[
+            ingest.FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="example_theta",
+                number=1.5,
+                unit="rad",
+                value="1.5",
+                cell="B2",
+                sheet="DH",
+            ),
+            ingest.FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="example_joint_position",
+                number=0.5,
+                unit="rad",
+                value="0.5",
+                cell="C2",
+                sheet="DH",
+            ),
+        ]
+    )
+
+    ingest.write_pages(root, document, found)
+
+    page = root / "joints" / "j1.md"
+
+    assert page.is_file()
+    assert (root / "index.md").is_file()
+    assert (root / "log.md").is_file()
+
+    content = page.read_text()
+    frontmatter = yaml.safe_load(
+        content.split("---", 2)[1]
+    )
+
+    assert frontmatter["type"] == "Joint"
+    assert frontmatter["title"] == "J1"
+
+    quantities = frontmatter["quantities"]
+
+    assert quantities["example_theta"]["value"] == 1.5
+
+    assert quantities["dh_theta_offset"]["value"] == 1.0
+
+    assert quantities["dh_theta_offset"]["unit"] == "rad"
+
+    assert quantities["dh_theta_offset"]["formula"] == (
+        "/joints/j1.md#example_theta - "
+        "/joints/j1.md#example_joint_position"
+    )
+
+    assert len(frontmatter["sources"]) == 2
+
+    assert frontmatter["sources"][0]["resource"] == (
+        "/documents/test-dh.xlsx"
+    )
+
+    assert frontmatter["sources"][0]["cell"] == "B2"
+
+    assert "joints/j1.md" in (
+        root / "index.md"
+    ).read_text()
 
 def test_the_cad_agent_carries_the_workflow_and_the_servers_advice():
     class FakeServer(FunctionToolset):

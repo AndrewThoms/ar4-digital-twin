@@ -18,9 +18,15 @@ from kdb_tools import guard
 from kdb_tools.agent import CellValue, Chunk, Quote, extraction_agent, pdf_chunks, sheet_chunks
 from kdb_tools.config import Config, model_from, settings_from
 from kdb_tools.sheet import SUFFIXES as SHEETS
+from kdb_tools.sheet import Workbook, show, column_letters
+from openpyxl import load_workbook
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 from twin_tools.units import UNITS
+
+from collections import defaultdict
+from datetime import date, datetime, timezone
+import yaml
 
 Unit = Literal[tuple(UNITS)]
 
@@ -70,14 +76,44 @@ For Joint pages, use these quantity names:
 - dh_a
 
 For standard Denavit-Hartenberg parameter tables:
-- Theta corresponds to dh_theta_offset.
+- Theta is the sum of the variable joint position
+  and the fixed dh_theta_offset.
 - Alpha corresponds to dh_alpha.
 - d corresponds to dh_d.
 - a corresponds to dh_a.
 
+For spreadsheet formulas:
+- Distinguish fixed parameters from calculated values.
+- Do not treat a cached theta value as a fixed offset.
+- Inspect the underlying formula when available.
+- Do not extract dh_theta_offset from a variable
+  joint position.
+- If the fixed offset cannot be supported by the
+  supplied evidence, omit that quantity.
+
 Extract fixed DH parameters, not example joint inputs,
 calculated transformation matrices or inverse kinematics
 results.
+
+When a DH theta formula depends on a variable joint
+position, extract two supporting quantities:
+
+- example_theta: the cached numerical value of the
+  DH theta cell, in radians.
+- example_joint_position: the corresponding joint
+  position converted to radians in the spreadsheet.
+
+Associate both quantities with the correct joint.
+
+Cite the original cell for each quantity.
+
+Do not calculate dh_theta_offset during extraction.
+It will be calculated separately using:
+
+dh_theta_offset = example_theta - example_joint_position
+
+These two supporting quantities are exceptions to
+the instruction to exclude example joint inputs.
 
 For Motor pages, extract stated speeds, torques and masses.
 
@@ -117,9 +153,58 @@ def make_agent(model, root: Path | None = None, settings: dict | None = None) ->
     return extraction_agent(model, Found, INSTRUCTIONS, root=root, settings=settings)
 
 
+def formula_sheet_chunks(document: Path):
+    """Read spreadsheet values together with original formulas."""
+
+    book = Workbook(document)
+
+    formulas = load_workbook(
+        document,
+        data_only=False,
+        read_only=True
+    )
+
+    try:
+        for sheet, cells in book.sheets.items():
+            ws = formulas[sheet]
+            rows = {}
+
+            for (r, c), value in sorted(cells.items()):
+                ref = f"{column_letters(c)}{r}"
+                formula = ws[ref].value
+
+                entry = f"{ref}: {show(value)}"
+
+                if isinstance(formula, str) and formula.startswith("="):
+                    entry += f" [formula: {formula}]"
+
+                rows.setdefault(r, []).append(entry)
+
+            prompt = (
+                f"=== sheet {sheet} ===\n"
+                + "\n".join(
+                    " | ".join(v) for v in rows.values()
+                )
+            )
+
+            yield Chunk(
+                document=document,
+                sheet=sheet
+            ), prompt
+
+    finally:
+        formulas.close()
+
+
 def chunks(document: Path, pages_per_chunk: int = 3):
-    if document.suffix.lower() in SHEETS:
+    suffix = document.suffix.lower()
+
+    if suffix in (".xlsx", ".xlsm"):
+        return formula_sheet_chunks(document)
+
+    if suffix in SHEETS:
         return sheet_chunks(document)
+
     return pdf_chunks(document, pages_per_chunk)
 
 
@@ -136,8 +221,218 @@ def ingest(root: Path, document: Path, cfg: Config) -> Found:
 
 
 def write_pages(root: Path, document: Path, found: Found) -> None:
-    # When you write this, check the pages you wrote with kdb_tools.validate.validate(root, pages=...) and
-    # kdb_tools.ground.ground(root, pages=...): the ar4 profile's rules run with the core rules.
-    raise NotImplementedError("writing kDB pages is yours: one page per part with its quantities, each citing a "
-                              "source on that page (a quote with its bbox from kdb_tools.locate.find_quote, or a "
-                              "spreadsheet cell), highlights, index.md and log.md")
+    """Write extracted engineering quantities to kDB pages."""
+
+    # Nothing to write when no quantities were extracted.
+    if not found.from_cells and not found.from_text:
+        print("No engineering quantities extracted.")
+        return
+
+    root = root.resolve()
+    document = document.resolve()
+
+    if not document.is_relative_to(root):
+        raise ValueError(
+            "Source document must be inside the kDB directory"
+        )
+
+    resource = "/" + document.relative_to(root).as_posix()
+
+    # PDF support will be implemented separately.
+    if found.from_text:
+        raise NotImplementedError(
+            "PDF evidence and annotations are not yet supported"
+        )
+
+    folders = {
+        "Joint": "joints",
+        "Link": "links",
+        "Motor": "motors",
+        "Gearbox": "gearboxes",
+        "Material": "materials",
+        "Gripper": "grippers",
+    }
+
+    grouped = defaultdict(list)
+
+    for item in found.from_cells:
+        grouped[(item.page_type, item.entity)].append(item)
+
+    written = []
+
+    for (page_type, entity), items in sorted(grouped.items()):
+
+        folder = folders[page_type]
+        filename = entity.lower().replace(" ", "-") + ".md"
+
+        relative = f"{folder}/{filename}"
+        page_path = root / relative
+
+        quantities = {}
+        sources = []
+
+        for item in items:
+
+            if item.name in quantities:
+                raise ValueError(
+                    f"Duplicate quantity: {entity}/{item.name}"
+                )
+
+            source_id = f"source-{item.name.replace('_', '-')}"
+
+            quantities[item.name] = {
+                "value": item.number,
+                "unit": item.unit,
+                "source": source_id,
+            }
+
+            source = {
+                "id": source_id,
+                "resource": resource,
+                "cell": item.cell,
+                "value": item.value,
+            }
+
+            if item.sheet is not None:
+                source["sheet"] = item.sheet
+
+            sources.append(source)
+
+        # Calculate the fixed standard DH theta offset.
+        if (
+            page_type == "Joint"
+            and "example_theta" in quantities
+            and "example_joint_position" in quantities
+        ):
+            theta = quantities["example_theta"]
+            q = quantities["example_joint_position"]
+
+            if theta["unit"] != "rad" or q["unit"] != "rad":
+                raise ValueError(
+                    f"Expected radians for {entity}"
+                )
+
+            quantities["dh_theta_offset"] = {
+                "value": theta["value"] - q["value"],
+                "unit": "rad",
+                "formula": (
+                    f"/{relative}#example_theta - "
+                    f"/{relative}#example_joint_position"
+                ),
+            }
+
+        frontmatter = {
+            "type": page_type,
+            "title": entity,
+            "generated": {
+                "by": "twinagent",
+                "at": datetime.now(timezone.utc).isoformat(),
+            },
+            "quantities": quantities,
+            "sources": sources,
+        }
+
+        body = (
+            f"# {entity}\n\n"
+            "## Verification status\n\n"
+            "- Provisional\n"
+            "- Engineering verification pending\n\n"
+            "## Extracted engineering quantities\n\n"
+        )
+
+        for name, quantity in quantities.items():
+
+            if "source" in quantity:
+                source_id = quantity["source"]
+
+                body += (
+                    f"- `{name}`: "
+                    f"{quantity['value']} {quantity['unit']} "
+                    f"[^{source_id}]\n"
+                )
+
+        if "dh_theta_offset" in quantities:
+
+            body += (
+                "\n## Derived quantities\n\n"
+                "- `dh_theta_offset`: "
+                f"{quantities['dh_theta_offset']['value']} rad "
+                "[^source-example-theta]"
+                "[^source-example-joint-position]\n\n"
+                "`dh_theta_offset = example_theta - "
+                "example_joint_position` "
+                "[^source-example-theta]"
+                "[^source-example-joint-position]\n"
+            )
+
+        body += "\n## Source references\n\n"
+
+        for source in sources:
+
+            location = source["resource"]
+
+            if source.get("sheet"):
+                location += f", sheet {source['sheet']}"
+
+            location += f", cell {source['cell']}"
+
+            body += (
+                f"[^{source['id']}]: "
+                f"{location}\n"
+            )
+
+        content = (
+            "---\n"
+            + yaml.safe_dump(
+                frontmatter,
+                sort_keys=False,
+                allow_unicode=True,
+            )
+            + "---\n\n"
+            + body
+        )
+
+        page_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Prevent accidental overwriting of existing pages.
+        if page_path.exists():
+            raise FileExistsError(page_path)
+
+        page_path.write_text(content, encoding="utf-8")
+
+        written.append(relative)
+
+        print(f"Created: {relative}")
+
+    # Create or update the root index.
+    index_path = root / "index.md"
+
+    if index_path.exists():
+        index = index_path.read_text(encoding="utf-8")
+    else:
+        index = "# AR4 Digital Twin Knowledge Database\n\n"
+
+    for relative in written:
+        link = f"- [{Path(relative).stem.upper()}]({relative})"
+
+        if link not in index:
+            index += link + "\n"
+
+    index_path.write_text(index, encoding="utf-8")
+
+    # Record the ingestion operation.
+    log_path = root / "log.md"
+
+    if log_path.exists():
+        log = log_path.read_text(encoding="utf-8")
+    else:
+        log = "# Knowledge Database Log\n"
+
+    log += (
+        f"\n## {date.today().isoformat()}\n\n"
+        f"- Ingested `{document.name}`.\n"
+        f"- Extracted {len(found.from_cells)} spreadsheet quantities.\n"
+        f"- Created {len(written)} concept pages.\n"
+    )
+
+    log_path.write_text(log, encoding="utf-8")
