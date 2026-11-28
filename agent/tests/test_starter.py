@@ -522,7 +522,7 @@ def test_write_pages_pdf_evidence(tmp_path):
     metadata = yaml.safe_load(content.split("---", 2)[1])
 
     assert metadata["type"] == "Gearbox"
-    assert metadata["title"] == "J1"
+    assert metadata["title"] == "J1 Gearbox"
 
     quantity = metadata["quantities"]["ratio"]
 
@@ -751,4 +751,89 @@ def test_write_pages_rejects_ambiguous_pdf_quote(tmp_path):
         write_pages(root, document, found)
 
     assert not (root / "gearboxes" / "j1.md").exists()
-    assert not (root / "annotated" / "gearbox.pdf").exists()     
+    assert not (root / "annotated" / "gearbox.pdf").exists()  
+
+def test_write_pages_unique_component_titles(tmp_path):
+
+    import yaml
+    from openpyxl import Workbook
+    from twinagent.ingest import Found, FromCell, write_pages
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "components.xlsx"
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Components"
+
+    sheet["A1"] = 60
+    sheet["A2"] = 10
+    sheet["A3"] = 0.5
+
+    workbook.save(document)
+    workbook.close()
+
+    found = Found(
+        from_text=[],
+        from_cells=[
+            FromCell(
+                entity="J1",
+                page_type="Joint",
+                name="velocity_limit",
+                number=60.0,
+                unit="deg/s",
+                sheet="Components",
+                cell="A1",
+                value="60",
+            ),
+            FromCell(
+                entity="J1",
+                page_type="Gearbox",
+                name="ratio",
+                number=10.0,
+                unit="1",
+                sheet="Components",
+                cell="A2",
+                value="10",
+            ),
+            FromCell(
+                entity="J1",
+                page_type="Motor",
+                name="holding_torque",
+                number=0.5,
+                unit="N m",
+                sheet="Components",
+                cell="A3",
+                value="0.5",
+            ),
+        ],
+    )
+
+    write_pages(root, document, found)
+
+    expected = {
+        "joints/j1.md": "J1",
+        "gearboxes/j1.md": "J1 Gearbox",
+        "motors/j1.md": "J1 Motor",
+    }
+
+    titles = []
+
+    for relative, expected_title in expected.items():
+
+        page = root / relative
+
+        assert page.exists()
+
+        metadata = yaml.safe_load(
+            page.read_text().split("---", 2)[1]
+        )
+
+        assert metadata["title"] == expected_title
+
+        titles.append(metadata["title"])
+
+    assert len(set(titles)) == 3   

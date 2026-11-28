@@ -295,6 +295,17 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
     for (page_type, entity), items in sorted(grouped.items()):
 
+        # Give different physical components unique titles.
+        if page_type in ("Gearbox", "Motor"):
+            suffix = f" {page_type}"
+
+            if entity.lower().endswith(suffix.lower()):
+                title = entity
+            else:
+                title = f"{entity}{suffix}"
+        else:
+            title = entity
+
         folder = folders[page_type]
         filename = entity.lower().replace(" ", "-") + ".md"
 
@@ -323,7 +334,10 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
             if (
                 frontmatter.get("type") != page_type
-                or frontmatter.get("title") != entity
+                or frontmatter.get("title") not in (
+                    entity,
+                    title,
+                )
             ):
                 raise ValueError(
                     f"Page identity conflict: {relative}"
@@ -449,7 +463,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
         frontmatter.update({
             "type": page_type,
-            "title": entity,
+            "title": title,
             "generated": {
                 "by": "twinagent",
                 "at": datetime.now(timezone.utc).isoformat(),
@@ -459,7 +473,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         })
 
         body = (
-            f"# {entity}\n\n"
+            f"# {title}\n\n"
             "## Verification status\n\n"
             "- Provisional\n"
             "- Engineering verification pending\n\n"
