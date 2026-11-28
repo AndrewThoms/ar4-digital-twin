@@ -156,6 +156,7 @@ def test_ingest_handles_empty_extraction(
         ingest,
         "extraction_agent",
         lambda *a, **k: type("A", (), {
+            "output_validator": lambda self, func: func,
             "run_sync": lambda self, prompt, deps: type(
                 "R", (), {"output": ingest.Found()}
             )()
@@ -1035,3 +1036,328 @@ def test_write_pages_repeated_transmission(tmp_path):
     assert len(after["quantities"]) == 5
     assert len(after["sources"]) == 3
 
+
+
+# PDF engineering table integration tests.
+
+@pytest.fixture
+def engineering_table(tmp_path):
+    """Create a synthetic engineering specification PDF."""
+
+    from reportlab.pdfgen import canvas
+
+    document = tmp_path / "documents" / "specifications.pdf"
+    document.parent.mkdir(parents=True, exist_ok=True)
+
+    c = canvas.Canvas(
+        str(document),
+        pagesize=(600, 800),
+    )
+
+    c.setFont("Helvetica", 12)
+
+    rows = [
+        ("GEAR RATIO", "10"),
+        ("MAX TORQUE", "5"),
+        ("MOMENT TORQUE", "10"),
+        ("EFFICIENCY", "96.00%"),
+    ]
+
+    for index, (label, value) in enumerate(rows):
+        y = 700 - index * 40
+        c.drawString(30, y, label)
+        c.drawString(300, y, value)
+
+    c.showPage()
+    c.save()
+
+    return document
+
+
+def table_quantity(**kw):
+    """Create a simulated AI table extraction."""
+
+    out = {
+        "entity": "J1",
+        "page_type": "Gearbox",
+        "name": "ratio",
+        "number": 10,
+        "unit": "1",
+        "page": 1,
+        "quote": "10",
+        "table_label": "GEAR RATIO",
+    }
+
+    out.update(kw)
+    return out
+
+
+def test_agent_accepts_valid_table_evidence(
+    engineering_table,
+):
+    model, seen = scripted({
+        "from_text": [table_quantity()]
+    })
+
+    chunk, prompt = next(
+        iter(ingest.chunks(engineering_table))
+    )
+
+    out = ingest.make_agent(model).run_sync(
+        prompt,
+        deps=chunk,
+    ).output
+
+    assert len(out.from_text) == 1
+    assert out.from_text[0].number == 10
+    assert out.from_text[0].table_label == "GEAR RATIO"
+    assert not seen
+
+
+def test_agent_retries_wrong_table_row(
+    engineering_table,
+):
+    model, seen = scripted(
+        {
+            "from_text": [
+                table_quantity(
+                    quote="5",
+                    number=5,
+                )
+            ]
+        },
+        {
+            "from_text": [table_quantity()]
+        },
+    )
+
+    chunk, prompt = next(
+        iter(ingest.chunks(engineering_table))
+    )
+
+    out = ingest.make_agent(model).run_sync(
+        prompt,
+        deps=chunk,
+    ).output
+
+    assert out.from_text[0].number == 10
+
+    assert any(
+        "PDF table evidence could not be verified"
+        in str(message)
+        for message in seen
+    )
+
+
+def test_agent_retries_missing_table_label(
+    engineering_table,
+):
+    model, seen = scripted(
+        {
+            "from_text": [
+                table_quantity(
+                    table_label="UNKNOWN LABEL"
+                )
+            ]
+        },
+        {
+            "from_text": [table_quantity()]
+        },
+    )
+
+    chunk, prompt = next(
+        iter(ingest.chunks(engineering_table))
+    )
+
+    out = ingest.make_agent(model).run_sync(
+        prompt,
+        deps=chunk,
+    ).output
+
+    assert out.from_text[0].table_label == "GEAR RATIO"
+
+    assert any(
+        "UNKNOWN LABEL" in str(message)
+        for message in seen
+    )
+
+
+def test_writer_distinguishes_repeated_table_values(
+    tmp_path,
+    engineering_table,
+):
+    import yaml
+
+    found = ingest.Found.model_validate({
+        "from_text": [
+            table_quantity(),
+            table_quantity(
+                name="momentary_permissible_torque",
+                unit="N m",
+                table_label="MOMENT TORQUE",
+            ),
+        ]
+    })
+
+    ingest.write_pages(
+        tmp_path,
+        engineering_table,
+        found,
+    )
+
+    page = tmp_path / "gearboxes" / "j1.md"
+
+    metadata = yaml.safe_load(
+        page.read_text().split("---", 2)[1]
+    )
+
+    sources = {
+        source["id"]: source
+        for source in metadata["sources"]
+    }
+
+    ratio = sources["source-ratio"]
+
+    torque = sources[
+        "source-momentary-permissible-torque"
+    ]
+
+    assert ratio["quote"] == "10"
+    assert torque["quote"] == "10"
+    assert ratio["bbox"] != torque["bbox"]
+
+
+def test_writer_highlights_rotated_table(
+    tmp_path,
+):
+    import hashlib
+    import yaml
+
+    from reportlab.pdfgen import canvas
+    from pypdf import PdfReader, PdfWriter
+    from kdb_tools.ground import Paper, iou
+
+    base = tmp_path / "base.pdf"
+
+    document = (
+        tmp_path / "documents" / "rotated.pdf"
+    )
+
+    document.parent.mkdir(parents=True)
+
+    # Draw a horizontal table in displayed coordinates
+    # after the PDF receives its 270-degree rotation.
+
+    c = canvas.Canvas(
+        str(base),
+        pagesize=(600, 800),
+    )
+
+    c.translate(0, 800)
+    c.rotate(-90)
+
+    c.setFont("Helvetica", 12)
+    c.drawString(30, 500, "GEAR RATIO")
+    c.drawString(300, 500, "10")
+
+    c.showPage()
+    c.save()
+
+    reader = PdfReader(base)
+    writer = PdfWriter()
+
+    page = reader.pages[0]
+    page.rotate(270)
+    writer.add_page(page)
+
+    with document.open("wb") as output:
+        writer.write(output)
+
+    original_hash = hashlib.sha256(
+        document.read_bytes()
+    ).hexdigest()
+
+    found = ingest.Found.model_validate({
+        "from_text": [table_quantity()]
+    })
+
+    ingest.write_pages(
+        tmp_path,
+        document,
+        found,
+    )
+
+    concept = tmp_path / "gearboxes" / "j1.md"
+
+    metadata = yaml.safe_load(
+        concept.read_text().split("---", 2)[1]
+    )
+
+    bbox = metadata["sources"][0]["bbox"]
+
+    annotated = (
+        tmp_path / "annotated" / document.name
+    )
+
+    paper = Paper(annotated)
+
+    try:
+        highlights = paper.highlights(1)
+    finally:
+        paper.close()
+
+    assert len(highlights) == 1
+
+    assert iou(
+        bbox,
+        highlights[0],
+    ) == pytest.approx(1.0, abs=0.001)
+
+    assert hashlib.sha256(
+        document.read_bytes()
+    ).hexdigest() == original_hash
+
+    assert PdfReader(
+        annotated
+    ).pages[0].rotation == 270
+
+
+def test_writer_does_not_duplicate_table_highlights(
+    tmp_path,
+    engineering_table,
+):
+    from kdb_tools.ground import Paper
+
+    found = ingest.Found.model_validate({
+        "from_text": [table_quantity()]
+    })
+
+    ingest.write_pages(
+        tmp_path,
+        engineering_table,
+        found,
+    )
+
+    annotated = (
+        tmp_path
+        / "annotated"
+        / engineering_table.name
+    )
+
+    original_annotations = annotated.read_bytes()
+
+    # Replay exactly the same extraction.
+    ingest.write_pages(
+        tmp_path,
+        engineering_table,
+        found,
+    )
+
+    assert annotated.read_bytes() == original_annotations
+
+    paper = Paper(annotated)
+
+    try:
+        assert len(paper.highlights(1)) == 1
+    finally:
+        paper.close()

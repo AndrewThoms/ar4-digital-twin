@@ -21,7 +21,7 @@ from kdb_tools.sheet import SUFFIXES as SHEETS
 from kdb_tools.sheet import Workbook, show, column_letters
 from openpyxl import load_workbook
 from pydantic import BaseModel, Field
-from pydantic_ai import Agent
+from pydantic_ai import Agent, ModelRetry, RunContext
 from twin_tools.units import UNITS
 
 from collections import defaultdict
@@ -32,7 +32,10 @@ import pdfplumber
 
 from kdb_tools import locate, annotate
 from kdb_tools.ground import Paper, iou, MIN_IOU
-
+from twinagent.pdf_tables import (
+    locate_table_value,
+    highlight_table_values,
+)
 Unit = Literal[tuple(UNITS)]
 
 
@@ -45,7 +48,18 @@ class Stated(BaseModel):
 
 
 class FromText(Quote, Stated):
-    pass
+
+    table_label: str | None = Field(
+        default=None,
+        description=(
+            "Exact row label from a PDF engineering "
+            "specification table. For table evidence, "
+            "quote contains the exact value text and "
+            "table_label contains its corresponding "
+            "row label. Leave as null for ordinary "
+            "PDF quotations."
+        ),
+    )
 
 
 class FromCell(CellValue, Stated):
@@ -139,8 +153,22 @@ Do not assume compatibility between robot versions.
 Do not calculate derived quantities during extraction.
 
 For PDF evidence:
-- Copy the supporting quotation exactly.
 - Provide the original PDF page number.
+- For ordinary prose, copy the supporting quotation
+  exactly and leave table_label null.
+
+For PDF engineering specification tables:
+- Copy the exact row label into table_label.
+- Copy the exact numerical value text into quote.
+- Preserve decimal places, symbols and any additional
+  unit representations appearing in the value.
+- Do not combine the row label and value into one quote.
+- Associate the numerical value with the correct row.
+- Use the unit indicated by the corresponding row label
+  or table heading.
+- Do not extract missing values represented by dashes.
+- Do not treat holding torque as continuous rated torque.
+- Do not calculate derived quantities during extraction.
 
 For spreadsheet evidence:
 - Provide the exact worksheet name.
@@ -153,9 +181,83 @@ Return empty lists when no relevant quantities are present.
 
 
 
-def make_agent(model, root: Path | None = None, settings: dict | None = None) -> Agent[Chunk, Found]:
-    """The chunk agent. Given the kDB root, it can also call find_quote, find_value, find_cell and check_pages."""
-    return extraction_agent(model, Found, INSTRUCTIONS, root=root, settings=settings)
+def make_agent(
+    model,
+    root: Path | None = None,
+    settings: dict | None = None,
+) -> Agent[Chunk, Found]:
+
+    """Create an agent with additional PDF table validation."""
+
+    agent = extraction_agent(
+        model,
+        Found,
+        INSTRUCTIONS,
+        root=root,
+        settings=settings,
+    )
+
+    @agent.output_validator
+    def validate_table_evidence(
+        ctx: RunContext[Chunk],
+        out: Found,
+    ) -> Found:
+
+        table_items = [
+            item for item in out.from_text
+            if item.table_label is not None
+        ]
+
+        if not table_items:
+            return out
+
+        problems = []
+
+        if ctx.deps.document.suffix.lower() != ".pdf":
+            raise ModelRetry(
+                "PDF table evidence requires a PDF document."
+            )
+
+        with pdfplumber.open(ctx.deps.document) as pdf:
+
+            for item in table_items:
+
+                if (
+                    item.page not in ctx.deps.pages
+                    or not 1 <= item.page <= len(pdf.pages)
+                ):
+                    problems.append(
+                        f"Invalid page {item.page} for "
+                        f"{item.entity}/{item.name}"
+                    )
+                    continue
+
+                try:
+
+                    locate_table_value(
+                        pdf.pages[item.page - 1],
+                        item.table_label,
+                        item.quote,
+                    )
+
+                except ValueError as exc:
+
+                    problems.append(
+                        f"{item.entity}/{item.name}: {exc}"
+                    )
+
+        if problems:
+
+            raise ModelRetry(
+                "The PDF table evidence could not be "
+                "verified. Correct or omit the invalid "
+                "quantities and return everything again:\n"
+                + "\n".join(problems)
+            )
+
+        return out
+
+    return agent
 
 
 def formula_sheet_chunks(document: Path):
@@ -246,6 +348,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
     # Locate PDF evidence before writing any concept pages.
     pdf_boxes = {}
     pending_marks = []
+    table_marks = []
 
     if found.from_text:
 
@@ -263,19 +366,38 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                         f"Invalid PDF page: {item.page}"
                     )
 
-                boxes = locate.find_quote(
-                    pdf.pages[item.page - 1],
-                    item.quote,
-                )
+                page = pdf.pages[item.page - 1]
 
-                if len(boxes) != 1:
-                    raise ValueError(
-                        f"Expected one unique quotation for "
-                        f"{item.entity}/{item.name}; "
-                        f"found {len(boxes)}"
+                if item.table_label is not None:
+
+                    # Locate a numerical table value
+                    # using its corresponding row label.
+                    bbox = locate_table_value(
+                        page,
+                        item.table_label,
+                        item.quote,
                     )
 
-                pdf_boxes[(item.page, item.quote)] = boxes[0]
+                else:
+
+                    # Preserve existing prose verification.
+                    boxes = locate.find_quote(
+                        page,
+                        item.quote,
+                    )
+
+                    if len(boxes) != 1:
+                        raise ValueError(
+                            f"Expected one unique quotation for "
+                            f"{item.entity}/{item.name}; "
+                            f"found {len(boxes)}"
+                        )
+
+                    bbox = boxes[0]
+
+                pdf_boxes[
+                    (item.page, item.quote, item.table_label)
+                ] = bbox
 
     folders = {
         "Joint": "joints",
@@ -369,7 +491,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                     "page": item.page,
                     "quote": item.quote,
                     "bbox": pdf_boxes[
-                        (item.page, item.quote)
+                        (item.page, item.quote, item.table_label)
                     ],
                 }
 
@@ -386,12 +508,18 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                     source["sheet"] = item.sheet
 
             if isinstance(item, FromText):
-                pending_marks.append((
+
+                mark = (
                     item.page,
                     item.quote,
                     f"{relative}#{source_id}",
                     source["bbox"],
-                ))
+                )
+
+                pending_marks.append(mark)
+
+                if item.table_label is not None:
+                    table_marks.append(mark)
 
             if item.name in quantities:
 
@@ -707,11 +835,37 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
         if new_marks:
 
-            results = annotate.highlight(
-                document,
-                annotated_path,
-                new_marks,
-            )
+            new_prose_marks = [
+                mark for mark in new_marks
+                if mark not in table_marks
+            ]
+
+            new_table_marks = [
+                mark for mark in new_marks
+                if mark in table_marks
+            ]
+
+            results = []
+
+            if new_prose_marks:
+
+                results.extend(
+                    annotate.highlight(
+                        document,
+                        annotated_path,
+                        new_prose_marks,
+                    )
+                )
+
+            if new_table_marks:
+
+                results.extend(
+                    highlight_table_values(
+                        document,
+                        annotated_path,
+                        new_table_marks,
+                    )
+                )
 
             if not all(results):
                 raise ValueError(
