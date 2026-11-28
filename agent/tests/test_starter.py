@@ -474,3 +474,281 @@ def test_write_pages_skips_identical_quantities(tmp_path):
     index = (root / "index.md").read_text()
 
     assert index.count("joints/j1.md") == 1        
+
+def test_write_pages_pdf_evidence(tmp_path):
+
+    import yaml
+    from reportlab.pdfgen import canvas
+    from kdb_tools.ground import ground
+    from twinagent.ingest import Found, FromText, write_pages
+
+    root = tmp_path / "kdb"
+
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "gearbox.pdf"
+
+    quote = "The gearbox has a reduction ratio of 10:1."
+
+    pdf = canvas.Canvas(str(document))
+    pdf.drawString(72, 720, quote)
+    pdf.save()
+
+    found = Found(
+        from_text=[
+            FromText(
+                entity="J1",
+                page_type="Gearbox",
+                name="ratio",
+                number=10.0,
+                unit="1",
+                page=1,
+                quote=quote,
+            )
+        ],
+        from_cells=[],
+    )
+
+    write_pages(root, document, found)
+
+    page = root / "gearboxes" / "j1.md"
+    annotated = root / "annotated" / "gearbox.pdf"
+
+    assert page.exists()
+    assert annotated.exists()
+
+    content = page.read_text(encoding="utf-8")
+    metadata = yaml.safe_load(content.split("---", 2)[1])
+
+    assert metadata["type"] == "Gearbox"
+    assert metadata["title"] == "J1"
+
+    quantity = metadata["quantities"]["ratio"]
+
+    assert quantity["value"] == 10.0
+    assert quantity["unit"] == "1"
+
+    source = metadata["sources"][0]
+
+    assert source["page"] == 1
+    assert source["quote"] == quote
+    assert len(source["bbox"]) == 4
+    assert source["resource"] == "/documents/gearbox.pdf"
+
+    report = ground(root)
+
+    assert report.exit_code() == 0
+    assert report.extra["checked"] == 1
+
+def test_write_pages_rejects_missing_pdf_quote(tmp_path):
+
+    import pytest
+    from reportlab.pdfgen import canvas
+    from twinagent.ingest import Found, FromText, write_pages
+
+    root = tmp_path / "kdb"
+
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "gearbox.pdf"
+
+    pdf = canvas.Canvas(str(document))
+    pdf.drawString(72, 720, "The gearbox ratio is 10:1.")
+    pdf.save()
+
+    found = Found(
+        from_text=[
+            FromText(
+                entity="J1",
+                page_type="Gearbox",
+                name="ratio",
+                number=50.0,
+                unit="1",
+                page=1,
+                quote="The gearbox ratio is 50:1.",
+            )
+        ],
+        from_cells=[],
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Expected one unique quotation",
+    ):
+        write_pages(root, document, found)
+
+    assert not (root / "gearboxes" / "j1.md").exists()
+    assert not (root / "annotated" / "gearbox.pdf").exists()
+
+def test_write_pages_avoids_duplicate_pdf_highlights(tmp_path):
+
+    import yaml
+    from reportlab.pdfgen import canvas
+    from kdb_tools.ground import Paper, ground
+    from twinagent.ingest import Found, FromText, write_pages
+
+    root = tmp_path / "kdb"
+
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "gearbox.pdf"
+
+    quote = "The gearbox ratio is 10:1."
+
+    pdf = canvas.Canvas(str(document))
+    pdf.drawString(72, 720, quote)
+    pdf.save()
+
+    found = Found(
+        from_text=[
+            FromText(
+                entity="J1",
+                page_type="Gearbox",
+                name="ratio",
+                number=10.0,
+                unit="1",
+                page=1,
+                quote=quote,
+            )
+        ],
+        from_cells=[],
+    )
+
+    write_pages(root, document, found)
+    write_pages(root, document, found)
+
+    annotated = root / "annotated" / "gearbox.pdf"
+
+    paper = Paper(annotated)
+
+    try:
+        assert len(paper.highlights(1)) == 1
+    finally:
+        paper.close()
+
+    page = root / "gearboxes" / "j1.md"
+
+    metadata = yaml.safe_load(
+        page.read_text(encoding="utf-8").split("---", 2)[1]
+    )
+
+    assert len(metadata["quantities"]) == 1
+    assert len(metadata["sources"]) == 1
+
+    report = ground(root)
+
+    assert report.exit_code() == 0
+    assert report.extra["checked"] == 1    
+
+def test_write_pages_rejects_conflicting_pdf_quantities(tmp_path):
+
+    import pytest
+    from reportlab.pdfgen import canvas
+    from twinagent.ingest import Found, FromText, write_pages
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "gearbox.pdf"
+
+    quote1 = "Gearbox reduction ratio is 10:1."
+    quote2 = "Gearbox reduction ratio is 50:1."
+
+    pdf = canvas.Canvas(str(document))
+    pdf.drawString(72, 720, quote1)
+    pdf.drawString(72, 680, quote2)
+    pdf.save()
+
+    first = Found(
+        from_text=[
+            FromText(
+                entity="J1",
+                page_type="Gearbox",
+                name="ratio",
+                number=10.0,
+                unit="1",
+                page=1,
+                quote=quote1,
+            )
+        ],
+        from_cells=[],
+    )
+
+    second = Found(
+        from_text=[
+            FromText(
+                entity="J1",
+                page_type="Gearbox",
+                name="ratio",
+                number=50.0,
+                unit="1",
+                page=1,
+                quote=quote2,
+            )
+        ],
+        from_cells=[],
+    )
+
+    write_pages(root, document, first)
+
+    page = root / "gearboxes" / "j1.md"
+    annotated = root / "annotated" / "gearbox.pdf"
+
+    original_page = page.read_bytes()
+    original_pdf = annotated.read_bytes()
+
+    with pytest.raises(
+        ValueError,
+        match="Conflicting quantity",
+    ):
+        write_pages(root, document, second)
+
+    assert page.read_bytes() == original_page
+    assert annotated.read_bytes() == original_pdf  
+
+def test_write_pages_rejects_ambiguous_pdf_quote(tmp_path):
+
+    import pytest
+    from reportlab.pdfgen import canvas
+    from twinagent.ingest import Found, FromText, write_pages
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "gearbox.pdf"
+
+    quote = "The gearbox ratio is 10:1."
+
+    pdf = canvas.Canvas(str(document))
+    pdf.drawString(72, 720, quote)
+    pdf.drawString(72, 680, quote)
+    pdf.save()
+
+    found = Found(
+        from_text=[
+            FromText(
+                entity="J1",
+                page_type="Gearbox",
+                name="ratio",
+                number=10.0,
+                unit="1",
+                page=1,
+                quote=quote,
+            )
+        ],
+        from_cells=[],
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Expected one unique quotation",
+    ):
+        write_pages(root, document, found)
+
+    assert not (root / "gearboxes" / "j1.md").exists()
+    assert not (root / "annotated" / "gearbox.pdf").exists()     

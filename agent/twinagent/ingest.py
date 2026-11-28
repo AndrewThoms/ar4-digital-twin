@@ -28,6 +28,11 @@ from collections import defaultdict
 from datetime import date, datetime, timezone
 import yaml
 
+import pdfplumber
+
+from kdb_tools import locate, annotate
+from kdb_tools.ground import Paper, iou, MIN_IOU
+
 Unit = Literal[tuple(UNITS)]
 
 
@@ -238,11 +243,39 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
     resource = "/" + document.relative_to(root).as_posix()
 
-    # PDF support will be implemented separately.
+    # Locate PDF evidence before writing any concept pages.
+    pdf_boxes = {}
+    pending_marks = []
+
     if found.from_text:
-        raise NotImplementedError(
-            "PDF evidence and annotations are not yet supported"
-        )
+
+        if document.suffix.lower() != ".pdf":
+            raise ValueError(
+                "Text evidence requires a PDF document"
+            )
+
+        with pdfplumber.open(document) as pdf:
+
+            for item in found.from_text:
+
+                if not 1 <= item.page <= len(pdf.pages):
+                    raise ValueError(
+                        f"Invalid PDF page: {item.page}"
+                    )
+
+                boxes = locate.find_quote(
+                    pdf.pages[item.page - 1],
+                    item.quote,
+                )
+
+                if len(boxes) != 1:
+                    raise ValueError(
+                        f"Expected one unique quotation for "
+                        f"{item.entity}/{item.name}; "
+                        f"found {len(boxes)}"
+                    )
+
+                pdf_boxes[(item.page, item.quote)] = boxes[0]
 
     folders = {
         "Joint": "joints",
@@ -255,7 +288,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
     grouped = defaultdict(list)
 
-    for item in found.from_cells:
+    for item in [*found.from_cells, *found.from_text]:
         grouped[(item.page_type, item.entity)].append(item)
 
     written = []
@@ -314,15 +347,37 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                 "source": source_id,
             }
 
-            source = {
-                "id": source_id,
-                "resource": resource,
-                "cell": item.cell,
-                "value": item.value,
-            }
+            if isinstance(item, FromText):
 
-            if item.sheet is not None:
-                source["sheet"] = item.sheet
+                source = {
+                    "id": source_id,
+                    "resource": resource,
+                    "page": item.page,
+                    "quote": item.quote,
+                    "bbox": pdf_boxes[
+                        (item.page, item.quote)
+                    ],
+                }
+
+            else:
+
+                source = {
+                    "id": source_id,
+                    "resource": resource,
+                    "cell": item.cell,
+                    "value": item.value,
+                }
+
+                if item.sheet is not None:
+                    source["sheet"] = item.sheet
+
+            if isinstance(item, FromText):
+                pending_marks.append((
+                    item.page,
+                    item.quote,
+                    f"{relative}#{source_id}",
+                    source["bbox"],
+                ))
 
             if item.name in quantities:
 
@@ -442,10 +497,16 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
             location = source["resource"]
 
-            if source.get("sheet"):
-                location += f", sheet {source['sheet']}"
+            if "page" in source:
 
-            location += f", cell {source['cell']}"
+                location += f", page {source['page']}"
+
+            else:
+
+                if source.get("sheet"):
+                    location += f", sheet {source['sheet']}"
+
+                location += f", cell {source['cell']}"
 
             body += (
                 f"[^{source['id']}]: "
@@ -481,7 +542,69 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
             print(f"Updated: {relative}")
         else:
             print(f"Created: {relative}")
+    # Generate or update the annotated PDF.
+    if pending_marks:
 
+        annotated_path = (
+            root / "annotated" / document.name
+        )
+
+        existing_marks = {}
+
+        if annotated_path.exists():
+
+            paper = Paper(annotated_path)
+
+            try:
+                for page_no, _, _, _ in pending_marks:
+
+                    if page_no not in existing_marks:
+
+                        existing_marks[page_no] = (
+                            paper.highlights(page_no)
+                        )
+
+            finally:
+                paper.close()
+
+        new_marks = []
+
+        for mark in pending_marks:
+
+            page_no, quote, comment, bbox = mark
+
+            already_highlighted = any(
+                iou(bbox, existing_bbox) >= MIN_IOU
+                for existing_bbox
+                in existing_marks.get(page_no, [])
+            )
+
+            if not already_highlighted:
+
+                new_marks.append(mark)
+
+                existing_marks.setdefault(
+                    page_no, []
+                ).append(bbox)
+
+        if new_marks:
+
+            results = annotate.highlight(
+                document,
+                annotated_path,
+                new_marks,
+            )
+
+            if not all(results):
+                raise ValueError(
+                    "One or more PDF highlights failed"
+                )
+
+            print(f"Annotated: {annotated_path}")
+            print(f"New highlights: {len(new_marks)}")
+
+        else:
+            print("PDF highlights already present.")
     # Create or update the root index.
     index_path = root / "index.md"
 
@@ -510,6 +633,7 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         f"\n## {date.today().isoformat()}\n\n"
         f"- Ingested `{document.name}`.\n"
         f"- Extracted {len(found.from_cells)} spreadsheet quantities.\n"
+        f"- Extracted {len(found.from_text)} PDF quantities.\n"
         f"- Created or updated {len(written)} concept pages.\n"
     )
 
