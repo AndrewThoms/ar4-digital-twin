@@ -837,3 +837,201 @@ def test_write_pages_unique_component_titles(tmp_path):
         titles.append(metadata["title"])
 
     assert len(set(titles)) == 3   
+
+def transmission_fixture(tmp_path, values):
+    from openpyxl import Workbook
+    from twinagent.ingest import Found, FromCell
+
+    root = tmp_path / "kdb"
+    documents = root / "documents"
+    documents.mkdir(parents=True)
+
+    document = documents / "transmission.xlsx"
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Transmission"
+
+    items = []
+
+    for row, (name, value) in enumerate(
+        values.items(), start=1
+    ):
+        sheet.cell(row=row, column=1, value=value)
+
+        items.append(
+            FromCell(
+                entity="J1",
+                page_type="Gearbox",
+                name=name,
+                number=float(value),
+                unit="1",
+                sheet="Transmission",
+                cell=f"A{row}",
+                value=str(value),
+            )
+        )
+
+    workbook.save(document)
+    workbook.close()
+
+    found = Found(
+        from_text=[],
+        from_cells=items,
+    )
+
+    return root, document, found
+
+
+def transmission_metadata(root):
+    import yaml
+
+    page = root / "gearboxes/j1.md"
+
+    return yaml.safe_load(
+        page.read_text().split("---", 2)[1]
+    )
+
+
+def test_write_pages_complete_transmission(tmp_path):
+    from twinagent.ingest import write_pages
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {
+            "ratio": 10,
+            "drive_pulley_teeth": 15,
+            "driven_pulley_teeth": 60,
+        },
+    )
+
+    write_pages(root, document, found)
+
+    quantities = transmission_metadata(root)["quantities"]
+
+    assert quantities["belt_ratio"]["value"] == 4.0
+    assert quantities["total_ratio"]["value"] == 40.0
+
+    assert quantities["belt_ratio"]["unit"] == "1"
+    assert quantities["total_ratio"]["unit"] == "1"
+
+    assert quantities["belt_ratio"]["formula"] == (
+        "/gearboxes/j1.md#driven_pulley_teeth / "
+        "/gearboxes/j1.md#drive_pulley_teeth"
+    )
+
+    assert quantities["total_ratio"]["formula"] == (
+        "/gearboxes/j1.md#ratio * "
+        "/gearboxes/j1.md#belt_ratio"
+    )
+
+
+def test_write_pages_incomplete_transmission(tmp_path):
+    from twinagent.ingest import write_pages
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {
+            "drive_pulley_teeth": 20,
+            "driven_pulley_teeth": 20,
+        },
+    )
+
+    write_pages(root, document, found)
+
+    quantities = transmission_metadata(root)["quantities"]
+
+    assert quantities["belt_ratio"]["value"] == 1.0
+    assert "total_ratio" not in quantities
+
+
+def test_write_pages_invalid_pulley_count(tmp_path):
+    import pytest
+    from twinagent.ingest import write_pages
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {
+            "ratio": 10,
+            "drive_pulley_teeth": 0,
+            "driven_pulley_teeth": 60,
+        },
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid pulley tooth count",
+    ):
+        write_pages(root, document, found)
+
+    assert not (root / "gearboxes/j1.md").exists()
+
+
+def test_write_pages_conflicting_derived_ratio(tmp_path):
+    import pytest
+    import yaml
+    from twinagent.ingest import write_pages
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {
+            "ratio": 10,
+            "drive_pulley_teeth": 15,
+            "driven_pulley_teeth": 60,
+        },
+    )
+
+    write_pages(root, document, found)
+
+    page = root / "gearboxes/j1.md"
+
+    metadata = transmission_metadata(root)
+
+    metadata["quantities"]["belt_ratio"]["value"] = 5.0
+
+    body = page.read_text().split("---", 2)[2]
+
+    page.write_text(
+        "---\n"
+        + yaml.safe_dump(metadata, sort_keys=False)
+        + "---"
+        + body
+    )
+
+    before = page.read_bytes()
+
+    with pytest.raises(
+        ValueError,
+        match="Conflicting derived belt ratio",
+    ):
+        write_pages(root, document, found)
+
+    assert page.read_bytes() == before
+
+
+def test_write_pages_repeated_transmission(tmp_path):
+    from twinagent.ingest import write_pages
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {
+            "ratio": 10,
+            "drive_pulley_teeth": 15,
+            "driven_pulley_teeth": 60,
+        },
+    )
+
+    write_pages(root, document, found)
+
+    before = transmission_metadata(root)
+
+    write_pages(root, document, found)
+
+    after = transmission_metadata(root)
+
+    assert before["quantities"] == after["quantities"]
+    assert before["sources"] == after["sources"]
+
+    assert len(after["quantities"]) == 5
+    assert len(after["sources"]) == 3
+

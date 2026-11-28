@@ -461,6 +461,82 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
             quantities["dh_theta_offset"] = derived_offset
 
+        # Calculate the belt transmission reduction.
+        if (
+            page_type == "Gearbox"
+            and "drive_pulley_teeth" in quantities
+            and "driven_pulley_teeth" in quantities
+        ):
+            drive = quantities["drive_pulley_teeth"]
+            driven = quantities["driven_pulley_teeth"]
+
+            if drive["unit"] != "1" or driven["unit"] != "1":
+                raise ValueError(
+                    f"Expected dimensionless pulley counts: {entity}"
+                )
+
+            if drive["value"] <= 0 or driven["value"] <= 0:
+                raise ValueError(
+                    f"Invalid pulley tooth count: {entity}"
+                )
+
+            derived_belt = {
+                "value": driven["value"] / drive["value"],
+                "unit": "1",
+                "formula": (
+                    f"/{relative}#driven_pulley_teeth / "
+                    f"/{relative}#drive_pulley_teeth"
+                ),
+            }
+
+            if (
+                "belt_ratio" in quantities
+                and quantities["belt_ratio"] != derived_belt
+            ):
+                raise ValueError(
+                    f"Conflicting derived belt ratio: {entity}"
+                )
+
+            quantities["belt_ratio"] = derived_belt
+
+        # Calculate the combined gearbox and belt reduction.
+        if (
+            page_type == "Gearbox"
+            and "ratio" in quantities
+            and "belt_ratio" in quantities
+        ):
+            gearbox = quantities["ratio"]
+            belt = quantities["belt_ratio"]
+
+            if gearbox["unit"] != "1" or belt["unit"] != "1":
+                raise ValueError(
+                    f"Expected dimensionless ratios: {entity}"
+                )
+
+            if gearbox["value"] <= 0 or belt["value"] <= 0:
+                raise ValueError(
+                    f"Invalid transmission ratio: {entity}"
+                )
+
+            derived_total = {
+                "value": gearbox["value"] * belt["value"],
+                "unit": "1",
+                "formula": (
+                    f"/{relative}#ratio * "
+                    f"/{relative}#belt_ratio"
+                ),
+            }
+
+            if (
+                "total_ratio" in quantities
+                and quantities["total_ratio"] != derived_total
+            ):
+                raise ValueError(
+                    f"Conflicting derived total ratio: {entity}"
+                )
+
+            quantities["total_ratio"] = derived_total
+
         frontmatter.update({
             "type": page_type,
             "title": title,
@@ -503,6 +579,34 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                 "example_joint_position` "
                 "[^source-example-theta]"
                 "[^source-example-joint-position]\n"
+            )
+
+        if "belt_ratio" in quantities:
+
+            body += (
+                "\n## Derived transmission quantities\n\n"
+                "- `belt_ratio`: "
+                f"{quantities['belt_ratio']['value']} "
+                "[^source-driven-pulley-teeth]"
+                "[^source-drive-pulley-teeth]\n\n"
+                "`belt_ratio = driven_pulley_teeth / "
+                "drive_pulley_teeth` "
+                "[^source-driven-pulley-teeth]"
+                "[^source-drive-pulley-teeth]\n"
+            )
+
+        if "total_ratio" in quantities:
+
+            body += (
+                "\n- `total_ratio`: "
+                f"{quantities['total_ratio']['value']} "
+                "[^source-ratio]"
+                "[^source-driven-pulley-teeth]"
+                "[^source-drive-pulley-teeth]\n\n"
+                "`total_ratio = ratio * belt_ratio` "
+                "[^source-ratio]"
+                "[^source-driven-pulley-teeth]"
+                "[^source-drive-pulley-teeth]\n"
             )
 
         body += "\n## Source references\n\n"
