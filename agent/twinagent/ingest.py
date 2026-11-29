@@ -48,6 +48,15 @@ class Stated(BaseModel):
 
 
 class FromText(Quote, Stated):
+    quote: str = Field(
+        description=(
+            "For ordinary prose, copy the supporting "
+            "quotation exactly. For PDF table evidence, "
+            "copy only the exact value text and provide "
+            "the corresponding row label in table_label."
+        )
+    )
+
 
     table_label: str | None = Field(
         default=None,
@@ -83,6 +92,9 @@ Use consistent entity names:
 - J1 through J6 for robot joints.
 - Link names for mechanical links.
 - Component names for motors, gearboxes and materials.
+- Use the component identifier supplied in the extraction
+  prompt when the document is explicitly associated with
+  that component, even if the document uses a model number.
 
 For Joint pages, use these quantity names:
 - lower_limit
@@ -134,7 +146,9 @@ dh_theta_offset = example_theta - example_joint_position
 These two supporting quantities are exceptions to
 the instruction to exclude example joint inputs.
 
-For Motor pages, extract stated speeds, torques and masses.
+For Motor pages, extract stated speeds, torques,
+masses, electrical specifications, current per phase
+and step angles.
 
 For Gearbox pages, extract stated gear ratios and other
 relevant engineering quantities.
@@ -147,6 +161,11 @@ For Gripper pages, use:
 - jaw_speed
 
 Preserve original numerical values and source units.
+Use the equivalent supported unit spelling when necessary:
+Nm becomes N m, degrees become deg, and amperes become A.
+When explicitly extracting efficiency_percent, preserve
+the percentage-point value and use unit "1".
+Preserve the original value text in the evidence.
 Do not invent missing quantities.
 Do not estimate dimensions or physical properties.
 Do not assume compatibility between robot versions.
