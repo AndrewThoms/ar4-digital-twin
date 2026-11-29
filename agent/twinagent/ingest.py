@@ -684,6 +684,41 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
             quantities["total_ratio"] = derived_total
 
+        # Convert gearbox efficiency to a dimensionless fraction.
+        if (
+            page_type == "Gearbox"
+            and "efficiency_percent" in quantities
+        ):
+            percent = quantities["efficiency_percent"]
+
+            if percent["unit"] != "1":
+                raise ValueError(
+                    f"Expected efficiency percentage points: {entity}"
+                )
+
+            if not 0 < percent["value"] <= 100:
+                raise ValueError(
+                    f"Invalid gearbox efficiency: {entity}"
+                )
+
+            derived_efficiency = {
+                "value": percent["value"] / 100,
+                "unit": "1",
+                "formula": (
+                    f"/{relative}#efficiency_percent / 100"
+                ),
+            }
+
+            if (
+                "efficiency" in quantities
+                and quantities["efficiency"] != derived_efficiency
+            ):
+                raise ValueError(
+                    f"Conflicting derived efficiency: {entity}"
+                )
+
+            quantities["efficiency"] = derived_efficiency
+
         frontmatter.update({
             "type": page_type,
             "title": title,
@@ -754,6 +789,17 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                 "[^source-ratio]"
                 "[^source-driven-pulley-teeth]"
                 "[^source-drive-pulley-teeth]\n"
+            )
+
+        if "efficiency" in quantities:
+
+            body += (
+                "\n## Derived gearbox efficiency\n\n"
+                "- `efficiency`: "
+                f"{quantities['efficiency']['value']} "
+                "[^source-efficiency-percent]\n\n"
+                "`efficiency = efficiency_percent / 100` "
+                "[^source-efficiency-percent]\n"
             )
 
         body += "\n## Source references\n\n"

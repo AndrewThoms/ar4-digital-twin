@@ -1361,3 +1361,153 @@ def test_writer_does_not_duplicate_table_highlights(
         assert len(paper.highlights(1)) == 1
     finally:
         paper.close()
+
+
+# Gearbox efficiency regression tests.
+
+@pytest.mark.parametrize(
+    "percent, expected",
+    [
+        (96, 0.96),
+        (100, 1.0),
+    ],
+)
+def test_write_pages_valid_efficiency(
+    tmp_path, percent, expected
+):
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {"efficiency_percent": percent},
+    )
+
+    ingest.write_pages(root, document, found)
+
+    quantities = transmission_metadata(root)["quantities"]
+
+    assert quantities["efficiency"]["value"] == expected
+    assert quantities["efficiency"]["unit"] == "1"
+
+    assert quantities["efficiency"]["formula"] == (
+        "/gearboxes/j1.md#efficiency_percent / 100"
+    )
+
+    body = (root / "gearboxes/j1.md").read_text()
+
+    assert "## Derived gearbox efficiency" in body
+    assert "efficiency = efficiency_percent / 100" in body
+
+
+@pytest.mark.parametrize("percent", [0, -10, 101])
+def test_write_pages_invalid_efficiency(
+    tmp_path, percent
+):
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {"efficiency_percent": percent},
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid gearbox efficiency",
+    ):
+        ingest.write_pages(root, document, found)
+
+    assert not (root / "gearboxes/j1.md").exists()
+
+
+def test_write_pages_efficiency_wrong_unit(tmp_path):
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {"efficiency_percent": 96},
+    )
+
+    item = next(
+        item
+        for item in [*found.from_cells, *found.from_text]
+        if item.name == "efficiency_percent"
+    )
+
+    item.unit = "N m"
+
+    with pytest.raises(
+        ValueError,
+        match="Expected efficiency percentage points",
+    ):
+        ingest.write_pages(root, document, found)
+
+    assert not (root / "gearboxes/j1.md").exists()
+
+
+def test_write_pages_conflicting_efficiency(tmp_path):
+
+    import yaml
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {"efficiency_percent": 96},
+    )
+
+    ingest.write_pages(root, document, found)
+
+    page = root / "gearboxes/j1.md"
+
+    metadata = transmission_metadata(root)
+
+    metadata["quantities"]["efficiency"]["value"] = 0.90
+
+    body = page.read_text().split("---", 2)[2]
+
+    page.write_text(
+        "---\n"
+        + yaml.safe_dump(metadata, sort_keys=False)
+        + "---"
+        + body
+    )
+
+    before = page.read_bytes()
+
+    with pytest.raises(
+        ValueError,
+        match="Conflicting derived efficiency",
+    ):
+        ingest.write_pages(root, document, found)
+
+    assert page.read_bytes() == before
+
+
+def test_write_pages_repeated_efficiency(tmp_path):
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {"efficiency_percent": 96},
+    )
+
+    ingest.write_pages(root, document, found)
+
+    before = transmission_metadata(root)
+
+    ingest.write_pages(root, document, found)
+
+    after = transmission_metadata(root)
+
+    assert before["quantities"] == after["quantities"]
+    assert before["sources"] == after["sources"]
+
+    assert len(after["quantities"]) == 2
+    assert len(after["sources"]) == 1
+
+
+def test_write_pages_missing_efficiency(tmp_path):
+
+    root, document, found = transmission_fixture(
+        tmp_path,
+        {"ratio": 10},
+    )
+
+    ingest.write_pages(root, document, found)
+
+    quantities = transmission_metadata(root)["quantities"]
+
+    assert "efficiency_percent" not in quantities
+    assert "efficiency" not in quantities
