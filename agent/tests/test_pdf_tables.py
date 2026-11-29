@@ -266,3 +266,65 @@ def test_actual_pdf_highlight_rotation(tmp_path, rotation):
     assert PdfReader(
         destination
     ).pages[0].rotation == rotation
+
+def test_ocr_efficiency_vertical_offset(monkeypatch):
+
+    expected = [303.46, 233.91, 325.22, 240.91]
+
+    mock_quotes(monkeypatch, {
+        "EFFICIENCY": [
+            [27.9, 231.38, 68.81, 238.38]
+        ],
+        "94.00%": [expected],
+    })
+
+    result = locate_table_value(
+        None, "EFFICIENCY", "94.00%"
+    )
+
+    assert result == expected
+
+    # The previous tolerance rejects this OCR offset.
+    with pytest.raises(ValueError, match="found 0"):
+
+        locate_table_value(
+            None,
+            "EFFICIENCY",
+            "94.00%",
+            row_tolerance=2.0,
+        )
+
+
+def test_offset_beyond_new_tolerance_is_rejected(
+    monkeypatch,
+):
+
+    mock_quotes(monkeypatch, {
+        "EFFICIENCY": [[30, 100, 100, 108]],
+        "94.00%": [[300, 103.5, 330, 111.5]],
+    })
+
+    with pytest.raises(ValueError, match="found 0"):
+
+        locate_table_value(
+            None, "EFFICIENCY", "94.00%"
+        )
+
+
+def test_ocr_ambiguous_candidates_are_rejected(
+    monkeypatch,
+):
+
+    mock_quotes(monkeypatch, {
+        "EFFICIENCY": [[30, 100, 100, 108]],
+        "94.00%": [
+            [300, 102.5, 330, 110.5],
+            [300, 97.5, 330, 105.5],
+        ],
+    })
+
+    with pytest.raises(ValueError, match="found 2"):
+
+        locate_table_value(
+            None, "EFFICIENCY", "94.00%"
+        )

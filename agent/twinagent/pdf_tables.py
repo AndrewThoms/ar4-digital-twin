@@ -10,7 +10,7 @@ def locate_table_value(
     label: str,
     value: str,
     *,
-    row_tolerance: float = 2.0,
+    row_tolerance: float = 3.0,
     max_horizontal_gap: float = 400.0,
 ) -> list[float]:
     """Locate a value to the right of its specification label."""
