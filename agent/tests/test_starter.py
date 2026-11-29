@@ -1511,3 +1511,242 @@ def test_write_pages_missing_efficiency(tmp_path):
 
     assert "efficiency_percent" not in quantities
     assert "efficiency" not in quantities
+
+
+def linear_drive_fixture(tmp_path, values):
+    root, document, found = transmission_fixture(
+        tmp_path, values
+    )
+
+    units = {
+        "step_angle": "deg",
+        "linear_travel_per_step": "mm",
+    }
+
+    for item in found.from_cells:
+        item.entity = "J5"
+        item.page_type = "Motor"
+        item.unit = units.get(item.name, "1")
+
+    return root, document, found
+
+
+def linear_drive_metadata(root):
+    import yaml
+
+    page = root / "motors/j5.md"
+
+    return yaml.safe_load(
+        page.read_text().split("---", 2)[1]
+    )
+
+
+def test_write_pages_valid_linear_drive(tmp_path):
+    root, document, found = linear_drive_fixture(
+        tmp_path,
+        {
+            "step_angle": 1.8,
+            "linear_travel_per_step": 0.04,
+        },
+    )
+
+    ingest.write_pages(root, document, found)
+
+    quantities = linear_drive_metadata(root)["quantities"]
+
+    assert quantities["steps_per_revolution"] == {
+        "value": 200.0,
+        "unit": "1",
+        "formula": "360 / /motors/j5.md#step_angle",
+    }
+
+    assert quantities["lead_screw_lead"] == {
+        "value": 8.0,
+        "unit": "mm",
+        "formula": (
+            "/motors/j5.md#steps_per_revolution * "
+            "/motors/j5.md#linear_travel_per_step"
+        ),
+    }
+
+    body = (root / "motors/j5.md").read_text()
+
+    assert "## Derived linear-drive quantities" in body
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"step_angle": 1.8},
+        {"linear_travel_per_step": 0.04},
+    ],
+)
+def test_write_pages_incomplete_linear_drive(
+    tmp_path, values
+):
+    root, document, found = linear_drive_fixture(
+        tmp_path, values
+    )
+
+    ingest.write_pages(root, document, found)
+
+    quantities = linear_drive_metadata(root)["quantities"]
+
+    assert "steps_per_revolution" not in quantities
+    assert "lead_screw_lead" not in quantities
+
+
+@pytest.mark.parametrize("angle", [0, -1.8, 361])
+def test_write_pages_invalid_step_angle(
+    tmp_path, angle
+):
+    root, document, found = linear_drive_fixture(
+        tmp_path,
+        {
+            "step_angle": angle,
+            "linear_travel_per_step": 0.04,
+        },
+    )
+
+    with pytest.raises(
+        ValueError, match="Invalid step angle"
+    ):
+        ingest.write_pages(root, document, found)
+
+    assert not (root / "motors/j5.md").exists()
+
+
+@pytest.mark.parametrize("travel", [0, -0.04])
+def test_write_pages_invalid_linear_travel(
+    tmp_path, travel
+):
+    root, document, found = linear_drive_fixture(
+        tmp_path,
+        {
+            "step_angle": 1.8,
+            "linear_travel_per_step": travel,
+        },
+    )
+
+    with pytest.raises(
+        ValueError, match="Invalid linear travel"
+    ):
+        ingest.write_pages(root, document, found)
+
+    assert not (root / "motors/j5.md").exists()
+
+
+@pytest.mark.parametrize(
+    "name, unit, message",
+    [
+        (
+            "step_angle",
+            "rad",
+            "Expected step angle in degrees",
+        ),
+        (
+            "linear_travel_per_step",
+            "m",
+            "Expected linear travel in mm",
+        ),
+    ],
+)
+def test_write_pages_linear_drive_wrong_unit(
+    tmp_path, name, unit, message
+):
+    root, document, found = linear_drive_fixture(
+        tmp_path,
+        {
+            "step_angle": 1.8,
+            "linear_travel_per_step": 0.04,
+        },
+    )
+
+    item = next(
+        item for item in found.from_cells
+        if item.name == name
+    )
+
+    item.unit = unit
+
+    with pytest.raises(ValueError, match=message):
+        ingest.write_pages(root, document, found)
+
+    assert not (root / "motors/j5.md").exists()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "steps_per_revolution",
+        "lead_screw_lead",
+    ],
+)
+def test_write_pages_conflicting_linear_drive(
+    tmp_path, name
+):
+    import yaml
+
+    root, document, found = linear_drive_fixture(
+        tmp_path,
+        {
+            "step_angle": 1.8,
+            "linear_travel_per_step": 0.04,
+        },
+    )
+
+    ingest.write_pages(root, document, found)
+
+    page = root / "motors/j5.md"
+    metadata = linear_drive_metadata(root)
+
+    metadata["quantities"][name]["value"] = 999
+
+    body = page.read_text().split("---", 2)[2]
+
+    page.write_text(
+        "---\n"
+        + yaml.safe_dump(metadata, sort_keys=False)
+        + "---"
+        + body
+    )
+
+    before = page.read_bytes()
+
+    with pytest.raises(
+        ValueError,
+        match=f"Conflicting derived {name}",
+    ):
+        ingest.write_pages(root, document, found)
+
+    assert page.read_bytes() == before
+
+
+def test_write_pages_repeated_linear_drive(tmp_path):
+    root, document, found = linear_drive_fixture(
+        tmp_path,
+        {
+            "step_angle": 1.8,
+            "linear_travel_per_step": 0.04,
+        },
+    )
+
+    ingest.write_pages(root, document, found)
+
+    before = linear_drive_metadata(root)
+
+    ingest.write_pages(root, document, found)
+
+    after = linear_drive_metadata(root)
+
+    assert before["quantities"] == after["quantities"]
+    assert before["sources"] == after["sources"]
+
+    assert len(after["quantities"]) == 4
+    assert len(after["sources"]) == 2
+
+    body = (root / "motors/j5.md").read_text()
+
+    assert body.count(
+        "## Derived linear-drive quantities"
+    ) == 1

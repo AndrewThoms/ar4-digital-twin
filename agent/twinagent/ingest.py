@@ -723,6 +723,83 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
             quantities["efficiency"] = derived_efficiency
 
+        # Calculate linear-drive parameters.
+        if (
+            page_type == "Motor"
+            and "step_angle" in quantities
+            and "linear_travel_per_step" in quantities
+        ):
+            import math
+
+            angle = quantities["step_angle"]
+            travel = quantities["linear_travel_per_step"]
+
+            if angle["unit"] != "deg":
+                raise ValueError(
+                    f"Expected step angle in degrees: {entity}"
+                )
+
+            if travel["unit"] != "mm":
+                raise ValueError(
+                    f"Expected linear travel in mm: {entity}"
+                )
+
+            if (
+                not math.isfinite(angle["value"])
+                or not 0 < angle["value"] <= 360
+            ):
+                raise ValueError(
+                    f"Invalid step angle: {entity}"
+                )
+
+            if (
+                not math.isfinite(travel["value"])
+                or travel["value"] <= 0
+            ):
+                raise ValueError(
+                    f"Invalid linear travel: {entity}"
+                )
+
+            steps = 360 / angle["value"]
+            lead = steps * travel["value"]
+
+            if not math.isfinite(steps) or not math.isfinite(lead):
+                raise ValueError(
+                    f"Invalid linear-drive result: {entity}"
+                )
+
+            derived_steps = {
+                "value": steps,
+                "unit": "1",
+                "formula": (
+                    f"360 / /{relative}#step_angle"
+                ),
+            }
+
+            derived_lead = {
+                "value": lead,
+                "unit": "mm",
+                "formula": (
+                    f"/{relative}#steps_per_revolution * "
+                    f"/{relative}#linear_travel_per_step"
+                ),
+            }
+
+            for name, derived in (
+                ("steps_per_revolution", derived_steps),
+                ("lead_screw_lead", derived_lead),
+            ):
+                if (
+                    name in quantities
+                    and quantities[name] != derived
+                ):
+                    raise ValueError(
+                        f"Conflicting derived {name}: {entity}"
+                    )
+
+            quantities["steps_per_revolution"] = derived_steps
+            quantities["lead_screw_lead"] = derived_lead
+
         frontmatter.update({
             "type": page_type,
             "title": title,
@@ -804,6 +881,27 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                 "[^source-efficiency-percent]\n\n"
                 "`efficiency = efficiency_percent / 100` "
                 "[^source-efficiency-percent]\n"
+            )
+
+        if (
+            "steps_per_revolution" in quantities
+            and "lead_screw_lead" in quantities
+        ):
+            body += (
+                "\n## Derived linear-drive quantities\n\n"
+                "- `steps_per_revolution`: "
+                f"{quantities['steps_per_revolution']['value']} "
+                "[^source-step-angle]\n"
+                "- `steps_per_revolution = 360 / step_angle` "
+                "[^source-step-angle]\n"
+                "- `lead_screw_lead`: "
+                f"{quantities['lead_screw_lead']['value']} mm "
+                "[^source-step-angle]"
+                "[^source-linear-travel-per-step]\n"
+                "- `lead_screw_lead = steps_per_revolution * "
+                "linear_travel_per_step` "
+                "[^source-step-angle]"
+                "[^source-linear-travel-per-step]\n"
             )
 
         body += "\n## Source references\n\n"
