@@ -32,6 +32,10 @@ import pdfplumber
 
 from kdb_tools import locate, annotate
 from kdb_tools.ground import Paper, iou, MIN_IOU
+from twinagent.derive import (
+    load_page,
+    write_derived_torque,
+)
 from twinagent.pdf_tables import (
     locate_table_value,
     highlight_table_values,
@@ -942,6 +946,39 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
 
         else:
             print("PDF highlights already present.")
+    # Restore existing cross-page torque derivations
+    # after all affected engineering pages are written.
+    affected_joints = set()
+
+    for relative in written:
+
+        relative_path = Path(relative)
+
+        if relative_path.parent.name in {
+            "motors", "gearboxes"
+        }:
+            affected_joints.add(relative_path.stem)
+
+    torque_names = {
+        "estimated_gearbox_output_torque",
+        "estimated_joint_holding_torque",
+    }
+
+    for joint in sorted(affected_joints):
+
+        gearbox_path = root / f"gearboxes/{joint}.md"
+
+        if not gearbox_path.exists():
+            continue
+
+        metadata = load_page(gearbox_path)
+
+        quantities = metadata.get("quantities", {})
+
+        if torque_names.intersection(quantities):
+
+            write_derived_torque(root, joint)
+
     # Create or update the root index.
     index_path = root / "index.md"
 
