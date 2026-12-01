@@ -274,3 +274,232 @@ def write_derived_torque(
     print(f"Updated: {page}")
 
     return derived
+
+
+def derive_constrained_torque(
+    root: Path,
+    joint: str,
+) -> dict:
+    """Calculate manufacturer-constrained gearbox torque."""
+
+    joint = joint.lower()
+
+    if joint not in {
+        "j1", "j2", "j3", "j4", "j5", "j6"
+    }:
+        raise ValueError(
+            f"Invalid joint identifier: {joint}"
+        )
+
+    if joint == "j5":
+        raise ValueError(
+            "J5 requires a linear-drive torque model"
+        )
+
+    motor_relative = f"motors/{joint}.md"
+    gearbox_relative = f"gearboxes/{joint}.md"
+
+    motor = load_page(root / motor_relative)
+    gearbox = load_page(root / gearbox_relative)
+
+    if motor.get("type") != "Motor":
+        raise ValueError("Expected Motor page")
+
+    if gearbox.get("type") != "Gearbox":
+        raise ValueError("Expected Gearbox page")
+
+    mq = motor["quantities"]
+    gq = gearbox["quantities"]
+
+    holding = positive_quantity(
+        mq, "holding_torque", "N m"
+    )
+
+    ratio = positive_quantity(
+        gq, "ratio", "1"
+    )
+
+    efficiency = positive_quantity(
+        gq, "efficiency", "1"
+    )
+
+    rated = positive_quantity(
+        gq, "max_permissible_torque", "N m"
+    )
+
+    if efficiency > 1:
+        raise ValueError(
+            "Gearbox efficiency cannot exceed 1"
+        )
+
+    theoretical = holding * ratio * efficiency
+
+    if not math.isfinite(theoretical) or theoretical <= 0:
+        raise ValueError(
+            "Calculated torque must be finite and positive"
+        )
+
+    try:
+        constrained = (
+            theoretical
+            + rated
+            - ((theoretical - rated) ** 2) ** 0.5
+        ) / 2
+    except OverflowError as exc:
+        raise ValueError(
+            "Constrained torque calculation overflow"
+        ) from exc
+
+    expected = min(theoretical, rated)
+
+    if (
+        not math.isfinite(constrained)
+        or constrained <= 0
+        or not math.isclose(
+            constrained,
+            expected,
+            rel_tol=1e-9,
+            abs_tol=0.0,
+        )
+    ):
+        raise ValueError(
+            "Constrained torque arithmetic is inaccurate"
+        )
+
+    theoretical_formula = (
+        f"/{motor_relative}#holding_torque * "
+        f"/{gearbox_relative}#ratio * "
+        f"/{gearbox_relative}#efficiency"
+    )
+
+    a = (
+        f"/{gearbox_relative}"
+        "#theoretical_gearbox_output_torque"
+    )
+
+    b = (
+        f"/{gearbox_relative}"
+        "#max_permissible_torque"
+    )
+
+    constrained_formula = (
+        f"({a} + {b} - "
+        f"(({a} - {b}) ** 2) ** 0.5) / 2"
+    )
+
+    return {
+        "theoretical_gearbox_output_torque": {
+            "value": theoretical,
+            "unit": "N m",
+            "formula": theoretical_formula,
+        },
+        "constrained_gearbox_output_torque": {
+            "value": expected,
+            "unit": "N m",
+            "formula": constrained_formula,
+        },
+    }
+
+
+def write_constrained_torque(
+    root: Path,
+    joint: str,
+) -> dict:
+    """Persist provisional constrained gearbox torque."""
+
+    derived = derive_constrained_torque(root, joint)
+
+    joint = joint.lower()
+
+    page = root / f"gearboxes/{joint}.md"
+
+    metadata = load_page(page)
+
+    quantities = metadata["quantities"]
+
+    # Reject conflicts before modifying the page.
+    for name, quantity in derived.items():
+        if (
+            name in quantities
+            and quantities[name] != quantity
+        ):
+            raise ValueError(
+                f"Conflicting derived quantity: {name}"
+            )
+
+    content = page.read_text(encoding="utf-8")
+    body = content.split("---", 2)[2]
+
+    heading = "## Manufacturer-constrained torque"
+
+    if (
+        all(
+            quantities.get(name) == quantity
+            for name, quantity in derived.items()
+        )
+        and heading in body
+    ):
+        print(f"Unchanged: {page}")
+        return derived
+
+    if heading in body:
+        raise ValueError(
+            "Existing constrained torque section requires review"
+        )
+
+    quantities.update(derived)
+
+    section = "\n" + heading + "\n\n"
+
+    for name, quantity in derived.items():
+        section += (
+            f"- `{name}`: "
+            f"{quantity['value']:.6g} "
+            f"{quantity['unit']}\n\n"
+            f"- Formula: `{quantity['formula']}`\n\n"
+        )
+
+    section += (
+        "### Constrained torque modeling limitations\n\n"
+        "- Status: provisional holding-torque-based estimates\n"
+        "- Assumption: stated gearbox efficiency applies\n"
+        "- Constraint: manufacturer maximum permissible torque\n"
+        "- Scope: gearbox output before external transmission\n"
+        "- Limitation: continuous operating torque not established\n"
+        "- Limitation: joint effort limit not verified\n\n"
+    )
+
+    anchor = "## Source references"
+
+    if anchor in body:
+        body = body.replace(
+            anchor,
+            section + anchor,
+            1,
+        )
+    else:
+        body = body.rstrip() + "\n\n" + section
+
+    updated = (
+        "---\n"
+        + yaml.safe_dump(
+            metadata,
+            sort_keys=False,
+            allow_unicode=True,
+        )
+        + "---"
+        + body
+    )
+
+    temporary = page.with_suffix(".md.tmp")
+
+    temporary.write_text(
+        updated,
+        encoding="utf-8",
+    )
+
+    temporary.replace(page)
+
+    print(f"Updated: {page}")
+
+    return derived

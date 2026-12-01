@@ -35,6 +35,7 @@ from kdb_tools.ground import Paper, iou, MIN_IOU
 from twinagent.derive import (
     load_page,
     write_derived_torque,
+    write_constrained_torque,
 )
 from twinagent.pdf_tables import (
     locate_table_value,
@@ -1062,6 +1063,11 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         "estimated_joint_holding_torque",
     }
 
+    constrained_torque_names = {
+        "theoretical_gearbox_output_torque",
+        "constrained_gearbox_output_torque",
+    }
+
     for joint in sorted(affected_joints):
 
         gearbox_path = root / f"gearboxes/{joint}.md"
@@ -1076,6 +1082,10 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         if torque_names.intersection(quantities):
 
             write_derived_torque(root, joint)
+
+        if constrained_torque_names.intersection(quantities):
+
+            write_constrained_torque(root, joint)
 
     # Create or update the root index.
     index_path = root / "index.md"
