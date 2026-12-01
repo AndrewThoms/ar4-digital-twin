@@ -36,6 +36,7 @@ from twinagent.derive import (
     load_page,
     write_derived_torque,
     write_constrained_torque,
+    write_j5_transmission,
 )
 from twinagent.pdf_tables import (
     locate_table_value,
@@ -905,6 +906,49 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
                 "[^source-linear-travel-per-step]\n"
             )
 
+        # Document the verified imperial-to-metric belt pitch conversion.
+        pitch = quantities.get("belt_tooth_pitch", {})
+
+        if (
+            page_type == "Gearbox"
+            and pitch.get("unit") == "mm"
+            and pitch.get("value") == 5.08
+        ):
+            pitch_source = next(
+                (
+                    source for source in sources
+                    if source["id"] == pitch.get("source")
+                ),
+                None,
+            )
+
+            if (
+                pitch_source is not None
+                and pitch_source.get("resource")
+                == "/documents/gates-xl-belt-specifications.pdf"
+                and pitch_source.get("page") == 3
+                and pitch_source.get("quote") == "(.200′′/XL)"
+            ):
+                citation = f"[^{pitch_source['id']}]"
+
+                body += (
+                    "\n## Belt pitch unit conversion\n\n"
+                    "- Manufacturer: The Gates Rubber Company\n"
+                    "- Catalogue date: February 2000\n"
+                    "- Original XL tooth pitch: 0.200 inches "
+                    f"{citation}\n"
+                    "- Exact conversion factor: 25.4 mm per inch\n"
+                    "- Conversion: 0.200 x 25.4 = 5.08 mm "
+                    f"{citation}\n"
+                    "- Stored quantity: `belt_tooth_pitch` = 5.08 mm "
+                    f"{citation}\n"
+                    "- Reason for conversion: inches unsupported "
+                    "by the official AR4 unit system\n"
+                    "- Scope: standardized XL timing belt geometry\n"
+                    "- Limitation: actual AR4 belt manufacturer "
+                    "unverified\n"
+                )
+
         body += "\n## Source references\n\n"
 
         for source in sources:
@@ -1068,6 +1112,13 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         "constrained_gearbox_output_torque",
     }
 
+    j5_transmission_names = {
+        "pulley_pitch_circumference",
+        "ratio",
+        "ideal_joint_holding_torque",
+        "joint_rotation_per_step",
+    }
+
     for joint in sorted(affected_joints):
 
         gearbox_path = root / f"gearboxes/{joint}.md"
@@ -1086,6 +1137,13 @@ def write_pages(root: Path, document: Path, found: Found) -> None:
         if constrained_torque_names.intersection(quantities):
 
             write_constrained_torque(root, joint)
+
+        if (
+            joint == "j5"
+            and j5_transmission_names.intersection(quantities)
+        ):
+
+            write_j5_transmission(root)
 
     # Create or update the root index.
     index_path = root / "index.md"

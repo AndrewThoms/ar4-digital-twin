@@ -503,3 +503,206 @@ def write_constrained_torque(
     print(f"Updated: {page}")
 
     return derived
+
+
+def derive_j5_transmission(root: Path) -> dict:
+    """Derive the nominal J5 linear-to-rotary transmission."""
+
+    motor = load_page(root / "motors/j5.md")
+    gearbox = load_page(root / "gearboxes/j5.md")
+
+    if motor.get("type") != "Motor":
+        raise ValueError("Expected J5 Motor page")
+
+    if gearbox.get("type") != "Gearbox":
+        raise ValueError("Expected J5 Gearbox page")
+
+    mq = motor["quantities"]
+    gq = gearbox["quantities"]
+
+    lead = positive_quantity(
+        mq, "lead_screw_lead", "mm"
+    )
+
+    holding = positive_quantity(
+        mq, "holding_torque", "N m"
+    )
+
+    step_angle = positive_quantity(
+        mq, "step_angle", "deg"
+    )
+
+    teeth = positive_quantity(
+        gq, "driven_pulley_teeth", "1"
+    )
+
+    pitch = positive_quantity(
+        gq, "belt_tooth_pitch", "mm"
+    )
+
+    if not float(teeth).is_integer():
+        raise ValueError(
+            "Pulley tooth count must be an integer"
+        )
+
+    if step_angle > 360:
+        raise ValueError(
+            "Motor step angle cannot exceed 360 degrees"
+        )
+
+    circumference = teeth * pitch
+    ratio = circumference / lead
+    ideal_torque = holding * ratio
+    joint_step = step_angle / ratio
+
+    for value in (
+        circumference,
+        ratio,
+        ideal_torque,
+        joint_step,
+    ):
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(
+                "Derived J5 quantities must be finite and positive"
+            )
+
+    return {
+        "pulley_pitch_circumference": {
+            "value": circumference,
+            "unit": "mm",
+            "formula": (
+                "/gearboxes/j5.md#driven_pulley_teeth * "
+                "/gearboxes/j5.md#belt_tooth_pitch"
+            ),
+        },
+        "ratio": {
+            "value": ratio,
+            "unit": "1",
+            "formula": (
+                "/gearboxes/j5.md#pulley_pitch_circumference / "
+                "/motors/j5.md#lead_screw_lead"
+            ),
+        },
+        "ideal_joint_holding_torque": {
+            "value": ideal_torque,
+            "unit": "N m",
+            "formula": (
+                "/motors/j5.md#holding_torque * "
+                "/gearboxes/j5.md#ratio"
+            ),
+        },
+        "joint_rotation_per_step": {
+            "value": joint_step,
+            "unit": "deg",
+            "formula": (
+                "/motors/j5.md#step_angle / "
+                "/gearboxes/j5.md#ratio"
+            ),
+        },
+    }
+
+
+def write_j5_transmission(root: Path) -> dict:
+    """Persist the nominal J5 transmission quantities."""
+
+    derived = derive_j5_transmission(root)
+
+    page = root / "gearboxes/j5.md"
+
+    metadata = load_page(page)
+
+    quantities = metadata["quantities"]
+
+    # Reject conflicting quantities before writing.
+    for name, quantity in derived.items():
+        if (
+            name in quantities
+            and quantities[name] != quantity
+        ):
+            raise ValueError(
+                f"Conflicting derived quantity: {name}"
+            )
+
+    content = page.read_text(encoding="utf-8")
+
+    body = content.split("---", 2)[2]
+
+    heading = "## Derived J5 transmission"
+
+    # Allow safe repeated execution.
+    if (
+        all(
+            quantities.get(name) == quantity
+            for name, quantity in derived.items()
+        )
+        and heading in body
+    ):
+        print(f"Unchanged: {page}")
+        return derived
+
+    if heading in body:
+        raise ValueError(
+            "Existing J5 transmission section requires review"
+        )
+
+    quantities.update(derived)
+
+    section = "\n" + heading + "\n\n"
+
+    for name, quantity in derived.items():
+
+        section += (
+            f"- `{name}`: "
+            f"{quantity['value']:.9g} "
+            f"{quantity['unit']}\n\n"
+            f"- Formula: `{quantity['formula']}`\n\n"
+        )
+
+    section += (
+        "### J5 transmission modeling limitations\n\n"
+        "- Status: provisional engineering model\n"
+        "- Representation: equivalent linear-to-rotary reduction\n"
+        "- Assumption: nominal XL belt pitch\n"
+        "- Assumption: direct carrier-to-belt displacement\n"
+        "- Assumption: no belt slip\n"
+        "- Assumption: ideal lossless transmission for torque\n"
+        "- Limitation: actual transmission efficiency unknown\n"
+        "- Limitation: mechanical load capacity unverified\n"
+        "- Limitation: continuous operating torque not established\n"
+        "- Limitation: joint effort limit not verified\n\n"
+    )
+
+    anchor = "## Source references"
+
+    if anchor in body:
+        body = body.replace(
+            anchor,
+            section + anchor,
+            1,
+        )
+    else:
+        body = body.rstrip() + "\n\n" + section
+
+    updated = (
+        "---\n"
+        + yaml.safe_dump(
+            metadata,
+            sort_keys=False,
+            allow_unicode=True,
+        )
+        + "---"
+        + body
+    )
+
+    temporary = page.with_suffix(".md.tmp")
+
+    temporary.write_text(
+        updated,
+        encoding="utf-8",
+    )
+
+    temporary.replace(page)
+
+    print(f"Updated: {page}")
+
+    return derived
