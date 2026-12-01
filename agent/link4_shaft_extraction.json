@@ -1,0 +1,35 @@
+{
+  "from_text": [
+    {
+      "entity": "Link 4",
+      "page_type": "Link",
+      "name": "shaft_outer_diameter",
+      "number": 25.4,
+      "unit": "mm",
+      "quote": "Qty.(1) 1” OD aluminum tube",
+      "page": 27,
+      "table_label": null
+    },
+    {
+      "entity": "Link 4",
+      "page_type": "Link",
+      "name": "shaft_wall_thickness",
+      "number": 0.889,
+      "unit": "mm",
+      "quote": ".035” wall thickness tubing",
+      "page": 27,
+      "table_label": null
+    },
+    {
+      "entity": "Link 4",
+      "page_type": "Link",
+      "name": "shaft_length",
+      "number": 116.3,
+      "unit": "mm",
+      "quote": "need a length that is 116.3mm long",
+      "page": 27,
+      "table_label": null
+    }
+  ],
+  "from_cells": []
+}

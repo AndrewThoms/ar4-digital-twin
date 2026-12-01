@@ -74,6 +74,37 @@ INSTRUCTIONS = (
 )  # yours to improve
 
 
+
+# Parametric construction rules validated using the J4 shaft prototype.
+PARAMETRIC_RULES = """\
+Parametric modeling requirements:
+
+1. Create a Spreadsheet::Sheet named KDB with label kDB.
+2. Use column A for full kDB quantity references,
+   column B for values and aliases, and column C for units.
+3. Preserve derived quantity relationships using spreadsheet
+   formulas where possible instead of independent constants.
+4. Bind sketch dimensions and feature parameters to
+   spreadsheet aliases using FreeCAD expressions.
+5. Prefer fully constrained sketches and parametric
+   PartDesign features over static solids.
+6. When using execute_python, obtain the active document
+   with App.ActiveDocument rather than guessing its name.
+7. Set sketch constraint expressions using:
+   sketch.setExpression("Constraints[4]", "KDB.alias")
+   Replace the index and alias with the actual values.
+8. Set pad length expressions using:
+   pad.setExpression("Length", "KDB.alias")
+9. Do not embed extra quotation marks in expression strings.
+10. Recompute after creating or modifying geometry.
+11. Check that the final shape is not null, is valid,
+    and has the intended number of solids before measuring.
+12. Use API introspection rather than guessing unsupported
+    FreeCAD attributes.
+13. Respect the link's documented DH coordinate frame.
+    Do not invent missing dimensions or frame offsets.
+"""
+
 def host_path(ws: Workspace, path: str) -> Path:
     p = Path(path)
     return ws.repo / p.relative_to(CONTAINER_REPO) if p.is_relative_to(CONTAINER_REPO) else p
@@ -94,7 +125,7 @@ async def server_guidance(freecad) -> str:
 
 
 def make_agent(model, freecad, settings: dict | None = None) -> Agent[Workspace, Part]:
-    agent = Agent(model, deps_type=Workspace, output_type=Part, instructions=[INSTRUCTIONS, WORKFLOW], retries=RETRIES,
+    agent = Agent(model, deps_type=Workspace, output_type=Part, instructions=[INSTRUCTIONS, WORKFLOW, PARAMETRIC_RULES], retries=RETRIES,
                   toolsets=[freecad], model_settings=settings or None)
     fetched: list[str] = []
 
