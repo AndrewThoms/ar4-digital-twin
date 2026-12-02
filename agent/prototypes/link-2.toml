@@ -1,0 +1,13 @@
+name = "link-2-prototype"
+status = "provisional"
+length_reference = "/joints/j2.md#dh_a"
+
+[geometry]
+arm_width = 65.0
+shoulder_diameter = 85.0
+elbow_diameter = 65.0
+plate_thickness = 12.0
+shoulder_hole_diameter = 30.0
+motor_hole_diameter = 42.0
+motor_hole_offset = 85.0
+elbow_hole_diameter = 47.0
