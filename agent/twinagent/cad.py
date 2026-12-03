@@ -76,6 +76,25 @@ INSTRUCTIONS = (
 
 
 # Parametric construction rules validated using the J4 shaft prototype.
+
+POSITIONAL_RULES = """
+Additional parametric construction requirements:
+
+- Fully constrain sketch geometry, including its position
+  relative to the link coordinate system.
+- Dimensional constraints alone are insufficient.
+- Anchor sketch vertices or centers to the required axes.
+- Preserve joint locations when dimensions change.
+- Prefer simple additive and subtractive features over
+  unnecessarily complex combined sketches.
+- Test representative spreadsheet parameter changes.
+- Verify absolute bounding-box coordinates, volume,
+  shape validity, and solid count after each change.
+- Restore original parameter values before saving.
+- Keep provisional dimensions separate from grounded
+  kDB quantities.
+"""
+
 PARAMETRIC_RULES = """\
 Parametric modeling requirements:
 
@@ -125,7 +144,7 @@ async def server_guidance(freecad) -> str:
 
 
 def make_agent(model, freecad, settings: dict | None = None) -> Agent[Workspace, Part]:
-    agent = Agent(model, deps_type=Workspace, output_type=Part, instructions=[INSTRUCTIONS, WORKFLOW, PARAMETRIC_RULES], retries=RETRIES,
+    agent = Agent(model, deps_type=Workspace, output_type=Part, instructions=[INSTRUCTIONS, WORKFLOW, PARAMETRIC_RULES, POSITIONAL_RULES], retries=RETRIES,
                   toolsets=[freecad], model_settings=settings or None)
     fetched: list[str] = []
 

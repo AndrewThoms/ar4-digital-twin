@@ -6,6 +6,7 @@ import shutil
 import json
 
 from pydantic_ai import ModelRetry
+from pydantic_ai.usage import UsageLimits
 from kdb_tools import config
 
 from twinagent import cad, freecad, solid
@@ -203,6 +204,7 @@ result = agent.run_sync(
     "using the verified DH length and explicitly "
     "authorized provisional dimensions.",
     deps=cad.Workspace(repo, root),
+    usage_limits=UsageLimits(request_limit=150),
 )
 
 print(result.output.model_dump_json(indent=2))
