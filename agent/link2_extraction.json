@@ -1,0 +1,105 @@
+{
+  "from_text": [
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "gearbox_shaft_diameter",
+      "number": 14.0,
+      "unit": "mm",
+      "quote": "The 14mm gearbox shaft with key needs to be inserted into the J2 spindle",
+      "page": 116,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "spindle_attachment_screw_count",
+      "number": 8.0,
+      "unit": "1",
+      "quote": "Install J2 spindle into J2 arm as shown using (8) M4x10 flat head screws.",
+      "page": 103,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "spindle_attachment_screw_diameter",
+      "number": 4.0,
+      "unit": "mm",
+      "quote": "Install J2 spindle into J2 arm as shown using (8) M4x10 flat head screws.",
+      "page": 103,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "spindle_attachment_screw_length",
+      "number": 10.0,
+      "unit": "mm",
+      "quote": "Install J2 spindle into J2 arm as shown using (8) M4x10 flat head screws.",
+      "page": 103,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "tension_ring_screw_count",
+      "number": 6.0,
+      "unit": "1",
+      "quote": "Install J2 tension ring and secure with (6) M3x10 flat head screws.",
+      "page": 105,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "tension_ring_screw_diameter",
+      "number": 3.0,
+      "unit": "mm",
+      "quote": "Install J2 tension ring and secure with (6) M3x10 flat head screws.",
+      "page": 105,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "tension_ring_screw_length",
+      "number": 10.0,
+      "unit": "mm",
+      "quote": "Install J2 tension ring and secure with (6) M3x10 flat head screws.",
+      "page": 105,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "bearing_adjustment_screw_count",
+      "number": 4.0,
+      "unit": "1",
+      "quote": "Install (4) M4x5 set screws and tighten until there is no play in J2 bearings. These set screws set the bearing.",
+      "page": 106,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "bearing_adjustment_screw_diameter",
+      "number": 4.0,
+      "unit": "mm",
+      "quote": "Install (4) M4x5 set screws and tighten until there is no play in J2 bearings. These set screws set the bearing.",
+      "page": 106,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "bearing_adjustment_screw_length",
+      "number": 5.0,
+      "unit": "mm",
+      "quote": "Install (4) M4x5 set screws and tighten until there is no play in J2 bearings. These set screws set the bearing.",
+      "page": 106,
+      "table_label": null
+    }
+  ],
+  "from_cells": []
+}

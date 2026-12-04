@@ -1,0 +1,45 @@
+{
+  "from_text": [
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "gearbox_shaft_diameter",
+      "number": 14.0,
+      "unit": "mm",
+      "quote": "The 14mm gearbox shaft with key needs to be inserted into the J2 spindle",
+      "page": 116,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "spindle_attachment_screw_count",
+      "number": 8.0,
+      "unit": "1",
+      "quote": "Install J2 spindle into J2 arm as shown using (8) M4x10 flat head screws.",
+      "page": 103,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "spindle_attachment_screw_diameter",
+      "number": 4.0,
+      "unit": "mm",
+      "quote": "Install J2 spindle into J2 arm as shown using (8) M4x10 flat head screws.",
+      "page": 103,
+      "table_label": null
+    },
+    {
+      "entity": "Link 2",
+      "page_type": "Link",
+      "name": "spindle_attachment_screw_length",
+      "number": 10.0,
+      "unit": "mm",
+      "quote": "Install J2 spindle into J2 arm as shown using (8) M4x10 flat head screws.",
+      "page": 103,
+      "table_label": null
+    }
+  ],
+  "from_cells": []
+}

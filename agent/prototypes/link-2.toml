@@ -11,3 +11,18 @@ shoulder_hole_diameter = 30.0
 motor_hole_diameter = 42.0
 motor_hole_offset = 85.0
 elbow_hole_diameter = 47.0
+
+# Provisional lateral offset for assembly clearance.
+plate_lateral_offset = 35.0
+
+# Provisional J2 spindle assembly.
+spindle_start_z = -25.0
+flange_diameter = 50.0
+flange_thickness = 8.0
+flange_plate_overlap = 4.5
+tension_ring_diameter = 50.0
+tension_ring_thickness = 5.0
+
+[references]
+spindle_diameter = "/links/link-1.md#bearing_30206_inner_diameter"
+gearbox_shaft_diameter = "/links/link-2.md#gearbox_shaft_diameter"
