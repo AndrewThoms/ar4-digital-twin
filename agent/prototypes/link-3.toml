@@ -1,0 +1,25 @@
+name = "link-3-prototype"
+status = "provisional"
+
+[references]
+spindle_diameter = "/links/link-2.md#bearing_30204_inner_diameter"
+j3_bearing_outer_diameter = "/links/link-2.md#bearing_30204_outer_diameter"
+j3_bearing_width = "/links/link-2.md#bearing_30204_width"
+shaft_diameter = "/links/link-3.md#bearing_b1616_inner_diameter"
+turret_bore_diameter = "/links/link-3.md#bearing_b1616_outer_diameter"
+turret_bearing_width = "/links/link-3.md#bearing_b1616_width"
+turret_bearing_count = "/links/link-3.md#bearing_b1616_count"
+axis_twist = "/joints/j3.md#dh_alpha"
+wrist_offset = "/joints/j4.md#dh_d"
+
+[geometry]
+spindle_length = 25.0
+flange_diameter = 55.0
+flange_thickness = 8.0
+support_width = 40.0
+support_height = 20.0
+housing_outer_diameter = 52.0
+housing_axial_allowance = 9.2
+plate_interface_thickness = 12.0
+flange_clearance = 0.5
+housing_center_z = 120.0
