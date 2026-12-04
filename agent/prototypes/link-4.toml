@@ -1,0 +1,48 @@
+name = "link-4-prototype"
+status = "provisional"
+
+[references]
+
+shaft_outer_diameter = "/links/link-4.md#shaft_outer_diameter"
+shaft_wall_thickness = "/links/link-4.md#shaft_wall_thickness"
+shaft_inner_diameter = "/links/link-4.md#shaft_inner_diameter"
+shaft_length = "/links/link-4.md#shaft_length"
+
+hk1612_inner_diameter = "/links/link-4.md#bearing_hk1612_inner_diameter"
+hk1612_outer_diameter = "/links/link-4.md#bearing_hk1612_outer_diameter"
+hk1612_width = "/links/link-4.md#bearing_hk1612_width"
+
+bearing_688z_inner_diameter = "/links/link-4.md#bearing_688z_inner_diameter"
+bearing_688z_outer_diameter = "/links/link-4.md#bearing_688z_outer_diameter"
+bearing_688z_width = "/links/link-4.md#bearing_688z_width"
+
+bearing_30203_inner_diameter = "/links/link-4.md#bearing_30203_inner_diameter"
+bearing_30203_outer_diameter = "/links/link-4.md#bearing_30203_outer_diameter"
+bearing_30203_width = "/links/link-4.md#bearing_30203_width"
+
+wrist_offset = "/joints/j4.md#dh_d"
+axis_twist = "/joints/j4.md#dh_alpha"
+
+[geometry]
+
+# Previously validated prototype assembly layout.
+turret_end_z3 = 150.0
+pulley_axial_clearance = 0.5
+
+# Pulley approximation.
+pulley_outer_diameter = 50.0
+pulley_thickness = 15.0
+
+# Manual dimension, pending formal kDB extraction.
+shaft_end_to_pulley_face = 25.3
+
+# Provisional J5 housing dimensions.
+housing_length = 65.0
+housing_width = 50.0
+housing_depth = 45.0
+housing_wall_thickness = 5.0
+
+# Provisional J6 main bearing support arm.
+support_width = 50.0
+support_thickness = 15.0
+support_nose_diameter = 50.0
