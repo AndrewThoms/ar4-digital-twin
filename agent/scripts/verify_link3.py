@@ -17,6 +17,7 @@ flange = doc.getObject("Flange")
 support = doc.getObject("Support")
 housing = doc.getObject("TurretHousing")
 bore = doc.getObject("TurretBore")
+clearance = doc.getObject("ShaftClearance")
 
 
 def close(actual, expected):
@@ -48,7 +49,7 @@ def verify_geometry():
     assert len(shape.Solids) == 1, "Disconnected solid"
 
     for obj in [
-        spindle, flange, support, housing, bore
+        spindle, flange, support, housing, bore, clearance
     ]:
         assert obj.Shape.isValid(), obj.Name
 
@@ -89,6 +90,21 @@ def verify_geometry():
 
     assert housing.Radius.Value > bore.Radius.Value
 
+    # Verify shaft clearance remains aligned.
+
+    close(
+        clearance.Radius.Value,
+        bore.Radius.Value,
+    )
+
+    close(
+        clearance.Placement.Base.z
+        + clearance.Height.Value,
+        housing.Placement.Base.z,
+    )
+
+    assert clearance.Height.Value > 0
+
     return shape.Volume
 
 
@@ -109,6 +125,7 @@ tests = [
     (prototype, "B7", "housing_axial_allowance", 15.2),
     (prototype, "B6", "housing_outer_diameter", 60),
     (kdb, "B5", "turret_bore_diameter", 35),
+    (prototype, "B14", "shaft_clearance_start_z", 50),
 ]
 
 passed = 0
@@ -146,16 +163,23 @@ for sheet, cell, name, value in tests:
         elif name == "housing_center_z":
             close(support.Height.Value, value)
             close(housing.Placement.Base.z, 100)
+            close(clearance.Height.Value, 40)
 
         elif name == "housing_axial_allowance":
             close(housing.Height.Value, 66)
             close(housing.Placement.Base.z, 87)
+            close(clearance.Height.Value, 27)
 
         elif name == "housing_outer_diameter":
             close(housing.Radius.Value, 30)
 
         elif name == "turret_bore_diameter":
             close(bore.Radius.Value, 17.5)
+            close(clearance.Radius.Value, 17.5)
+
+        elif name == "shaft_clearance_start_z":
+            close(clearance.Placement.Base.z, 50)
+            close(clearance.Height.Value, 40)
 
         print(f"Updated volume: {volume:.6f}")
         print("Updated bounds:", bounds())

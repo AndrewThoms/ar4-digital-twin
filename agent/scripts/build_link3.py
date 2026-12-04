@@ -16,6 +16,9 @@ from link3_geometry import (
     size, bounds,
     housing_length,
     housing_z,
+    clearance_start,
+    clearance_length,
+    clearance_radius,
     flange_y,
     spindle_y,
 )
@@ -23,7 +26,7 @@ from link3_geometry import (
 prototype_name = "link-3-prototype"
 
 # Independent numerical volume estimate.
-volume = 174869.625
+volume = 169002.750
 
 units = {
     "spindle_diameter": "mm",
@@ -56,6 +59,7 @@ for feature in [
     "Support",
     "TurretHousing",
     "TurretBore",
+    "ShaftClearance",
 ]:
     assert feature in construction, feature
 
@@ -107,7 +111,16 @@ IMPORTANT IMPLEMENTATION REQUIREMENTS:
 - Keep fixed zero coordinates where appropriate.
 - Rotate Spindle and Flange by -90 degrees about X.
 - Their extrusion direction must be positive Y.
-- TurretHousing and TurretBore extend along positive Z.
+- TurretHousing, TurretBore and ShaftClearance
+  extend along positive Z.
+- Create all six specified PartDesign features.
+- Create ShaftClearance after TurretBore.
+- Bind ShaftClearance Radius, Height and
+  Placement.Base.z to spreadsheet expressions.
+- Use Prototype.shaft_clearance_start_z
+  for the clearance starting position.
+- Ensure ShaftClearance ends exactly at
+  the turret housing starting position.
 - Recompute after each construction stage.
 - Verify that each feature remains valid.
 - Verify one connected solid.
@@ -123,6 +136,9 @@ Flange start Y: {flange_y} mm
 Spindle start Y: {spindle_y} mm
 Housing start Z: {housing_z} mm
 Housing length: {housing_length} mm
+Clearance start Z: {clearance_start} mm
+Clearance length: {clearance_length} mm
+Clearance radius: {clearance_radius} mm
 
 Expected volume: {volume:.6f} mm^3
 Expected XYZ dimensions: {size} mm

@@ -19,6 +19,9 @@ from link3_geometry import (
     housing_z,
     housing_length,
     bore_diameter,
+    clearance_start,
+    clearance_length,
+    clearance_radius,
     bounds,
     size,
 )
@@ -76,9 +79,15 @@ def calculate(step):
             & (Z <= housing_z + housing_length)
         )
 
+        shaft_clearance = (
+            (X**2 + Y**2 <= clearance_radius**2)
+            & (Z >= clearance_start)
+            & (Z <= clearance_start + clearance_length)
+        )
+
         occupied = (
             spindle | flange | support | housing
-        ) & ~bore
+        ) & ~(bore | shaft_clearance)
 
         count += np.count_nonzero(occupied)
 

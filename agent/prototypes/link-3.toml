@@ -23,3 +23,5 @@ housing_axial_allowance = 9.2
 plate_interface_thickness = 12.0
 flange_clearance = 0.5
 housing_center_z = 120.0
+
+shaft_clearance_start_z = 60.0

@@ -117,6 +117,28 @@ Z = Prototype.housing_z
 
 Expected origin: (0, 0, 90).
 
+### 6. ShaftClearance
+
+PartDesign SubtractiveCylinder.
+
+Radius = KDB.turret_bore_diameter / 2
+
+Height = Prototype.housing_z
+         - Prototype.shaft_clearance_start_z
+
+Axis: positive Z.
+
+Placement:
+X = 0
+Y = 0
+Z = Prototype.shaft_clearance_start_z
+
+Expected origin: (0, 0, 60).
+Expected length: 30 mm.
+
+The clearance removes support material that
+would otherwise interfere with the J4 shaft.
+
 ## Derived spreadsheet parameters
 
 flange_y =
@@ -137,7 +159,7 @@ One valid connected solid.
 
 One continuous through bore.
 
-Expected volume: 174869.625 mm^3
+Expected volume: 169002.750 mm^3
 
 Expected bounds:
 X: -27.5 to 27.5 mm
@@ -188,3 +210,20 @@ specification.
 
 Compatibility with the J4 shaft remains
 to be verified.
+
+
+## J4 shaft clearance revision
+
+Original shaft interference: 620.573529 mm^3.
+Revised shaft interference: 0 mm^3.
+
+Minimum shaft separation: 1.85 mm.
+
+Native revised volume: 169004.350487 mm^3.
+Material removed: approximately 3.3525%.
+
+All 142 Link 2 - Link 3 interference tests
+remain successful.
+
+The clearance starting position is provisional.
+Structural strength has not been verified.

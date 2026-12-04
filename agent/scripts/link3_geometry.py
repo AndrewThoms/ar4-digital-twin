@@ -94,6 +94,15 @@ housing_wall = (
     housing_od - bore_diameter
 ) / 2
 
+# J4 shaft support clearance.
+
+clearance_start = g["shaft_clearance_start_z"]
+clearance_length = housing_z - clearance_start
+clearance_radius = bore_diameter / 2
+
+assert clearance_start >= 0
+assert clearance_length > 0
+
 assert housing_wall > 0
 assert bore_diameter > shaft_diameter
 assert spindle_y < 0
@@ -144,6 +153,10 @@ if __name__ == "__main__":
     print("Housing length:", housing_length)
     print("Housing start Z:", housing_z)
     print("Housing wall thickness:", housing_wall)
+
+    print("Clearance start Z:", clearance_start)
+    print("Clearance length:", clearance_length)
+    print("Clearance radius:", clearance_radius)
 
     print("Expected bounds:", bounds)
     print("Expected size:", size)
