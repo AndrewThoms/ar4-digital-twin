@@ -1,0 +1,18 @@
+name = "link-1-prototype"
+status = "provisional"
+
+[references]
+horizontal_offset = "/joints/j1.md#dh_a"
+vertical_offset = "/joints/j1.md#dh_d"
+axis_twist = "/joints/j1.md#dh_alpha"
+spindle_bearing_id = "/links/link-0.md#bearing_inner_diameter"
+shoulder_bearing_od = "/links/link-1.md#bearing_30206_outer_diameter"
+
+[geometry]
+platform_diameter = 100.0
+platform_thickness = 15.0
+spindle_length = 40.0
+support_width = 50.0
+support_depth = 50.0
+housing_outer_diameter = 80.0
+housing_axial_width = 50.0
