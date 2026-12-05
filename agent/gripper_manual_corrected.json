@@ -1,0 +1,75 @@
+{
+  "from_text": [
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "infill_percentage",
+      "number": 50.0,
+      "unit": "1",
+      "quote": "AR4_SG1_base (3D print – PETG 50% infill)",
+      "page": 283,
+      "table_label": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw_wall_layers",
+      "number": 5.0,
+      "unit": "1",
+      "quote": "AR4_SG1_jaw1 (3D print – PETG 50% infill – 5 layer walls)",
+      "page": 284,
+      "table_label": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "guide_rod_diameter",
+      "number": 3.0,
+      "unit": "mm",
+      "quote": "(x2) 3mm stainless rod cut to length of 70mm",
+      "page": 285,
+      "table_label": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "guide_rod_length",
+      "number": 70.0,
+      "unit": "mm",
+      "quote": "(x2) 3mm stainless rod cut to length of 70mm",
+      "page": 285,
+      "table_label": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "guide_rod_count",
+      "number": 2.0,
+      "unit": "1",
+      "quote": "(x2) 3mm stainless rod cut to length of 70mm",
+      "page": 285,
+      "table_label": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "supply_voltage",
+      "number": 5.0,
+      "unit": "V",
+      "quote": "5V 3A Power Supply Adapter",
+      "page": 283,
+      "table_label": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "supply_current",
+      "number": 3.0,
+      "unit": "A",
+      "quote": "5V 3A Power Supply Adapter",
+      "page": 283,
+      "table_label": null
+    }
+  ],
+  "from_cells": []
+}
