@@ -1,0 +1,60 @@
+name = "link-5-prototype"
+status = "provisional"
+
+[references]
+
+# Main bearing interface.
+bearing_inner_diameter = "/links/link-4.md#bearing_30203_inner_diameter"
+bearing_outer_diameter = "/links/link-4.md#bearing_30203_outer_diameter"
+bearing_width = "/links/link-4.md#bearing_30203_width"
+
+# Bearing cap thrust bearing assembly.
+thrust_inner_diameter = "/links/link-5.md#bearing_nta1625_inner_diameter"
+thrust_outer_diameter = "/links/link-5.md#bearing_nta1625_outer_diameter"
+thrust_stack_thickness = "/links/link-5.md#thrust_bearing_stack_thickness"
+
+cap_screw_diameter = "/links/link-5.md#cap_attachment_screw_diameter"
+cap_screw_length = "/links/link-5.md#cap_attachment_screw_length"
+
+# Standard DH parameters.
+axis_twist = "/joints/j5.md#dh_alpha"
+output_offset = "/joints/j6.md#dh_d"
+
+# Visually reviewed manufacturer drawing.
+# Not yet formally grounded in the kDB.
+[motor_drawing]
+
+gearbox_diameter = 35.0
+gearbox_length = 49.5
+motor_width = 35.2
+motor_height = 35.2
+motor_length = 28.0
+rear_cover_length = 6.5
+output_shaft_diameter = 8.0
+output_shaft_length = 20.0
+
+[geometry]
+
+# Provisional housing dimensions.
+housing_outer_diameter = 45.0
+housing_length = 45.0
+gearbox_diametral_clearance = 0.5
+
+# Provisional bearing cap.
+cap_outer_diameter = 45.0
+cap_thickness = 10.0
+
+# Pulley mounting post.
+pulley_post_diameter = 8.0
+pulley_post_length = 15.0
+
+# Provisional assembly clearances.
+bearing_axial_clearance = 0.5
+housing_axial_clearance = 0.5
+
+
+# Validated provisional structural layout.
+main_post_start = 17.0
+main_post_end = 37.5
+pulley_post_start = 17.0
+cap_connection_overlap = 2.0

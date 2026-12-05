@@ -379,3 +379,36 @@ docker/run.sh twin-sync cad --json        # a report your agent can read
 
 The exit status is 0 when there are no findings. It is 1 when there are findings. It is 2 when
 the tool could not run.
+## Engineering Assumptions and Model Simplifications
+
+The digital twin is intended for robotic simulation,
+reinforcement learning and pick-and-place tasks rather
+than manufacturing-ready mechanical reproduction.
+
+The following modeling assumptions are adopted:
+
+- Structural components use simplified parametric geometry.
+- Joint locations, axes and motion limits are based on
+  documented engineering quantities.
+- Bearings are represented by nominal mounting interfaces.
+- Individual fasteners, threads, wiring, cosmetic features,
+  fillets and minor machining details may be omitted.
+- Internal transmissions are represented through relevant
+  joint and actuator properties.
+- Provisional structural dimensions are identified separately
+  from manufacturer-specified engineering quantities.
+- Motor drawing measurements are distinguished from formally
+  grounded engineering quantities.
+- Gripper geometry prioritizes functional jaw travel,
+  contact surfaces and grasp performance.
+- CAD verification uses representative parametric tests,
+  dimensional checks and geometric validity checks.
+- Final functional verification uses Newton simulation
+  and the required course validation tools.
+
+These simplifications reduce modeling complexity while
+preserving the intended functional characteristics.
+
+Documented assumptions do not replace mandatory source
+grounding or course validation requirements.
+
