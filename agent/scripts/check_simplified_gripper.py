@@ -48,11 +48,11 @@ print("\n=== REPRESENTATIVE CLEARANCE TESTS ===")
 for q in (0, 7.25, 14.5):
 
     left = translated(
-        jaw1, -2-q, 0, 32.4
+        jaw1, -6-q, 0, 32.4
     )
 
     right = translated(
-        jaw2, 2+q, 0, 32.4
+        jaw2, 6+q, 0, 32.4
     )
 
     overlaps = {
