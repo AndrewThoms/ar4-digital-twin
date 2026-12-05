@@ -1,0 +1,85 @@
+{
+  "from_text": [
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_mass",
+      "number": 60.0,
+      "unit": "g",
+      "quote": "60g",
+      "page": 1,
+      "table_label": "2-2 重量 Weight"
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_gear_ratio",
+      "number": 275.0,
+      "unit": "1",
+      "quote": "275",
+      "page": 1,
+      "table_label": "2-3 齿轮比 Gear ratio"
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_stall_torque",
+      "number": 21.0,
+      "unit": "kg cm",
+      "quote": "21 kg-cm",
+      "page": 2,
+      "table_label": "3-3 堵转扭矩Stall torque (at locked)"
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_no_load_time",
+      "number": 0.15,
+      "unit": "s",
+      "quote": "0.15 sec/60°",
+      "page": 2,
+      "table_label": "3-2 空载转速Operating speed (at no load)"
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_no_load_angle",
+      "number": 60.0,
+      "unit": "deg",
+      "quote": "0.15 sec/60°",
+      "page": 2,
+      "table_label": "3-2 空载转速Operating speed (at no load)"
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_stall_current",
+      "number": 1.9,
+      "unit": "A",
+      "quote": "1.9A",
+      "page": 2,
+      "table_label": "3-4 堵转电流Stall current (at locked)"
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_pulse_min",
+      "number": 500.0,
+      "unit": "us",
+      "quote": "500～2500µsec",
+      "page": 2,
+      "table_label": "4-2 脉宽范围 Pulse width range"
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "servo_pulse_max",
+      "number": 2500.0,
+      "unit": "us",
+      "quote": "500～2500µsec",
+      "page": 2,
+      "table_label": "4-2 脉宽范围 Pulse width range"
+    }
+  ],
+  "from_cells": []
+}
