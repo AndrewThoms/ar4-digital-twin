@@ -412,3 +412,44 @@ preserving the intended functional characteristics.
 Documented assumptions do not replace mandatory source
 grounding or course validation requirements.
 
+
+## Newton Digital Twin Validation
+
+The AR4 digital twin was constructed using Newton 1.7.0,
+Warp 1.18.0, our FreeCAD STL exports, and engineering
+parameters obtained from the kDB.
+
+Validation command:
+
+    docker/run.sh twin-check twin/build.py
+
+### Results
+
+| Parameter | Result |
+|---|---|
+| Validation findings | 0 |
+| Rigid bodies | 10 |
+| Joints | 10 |
+| Degrees of freedom | 8 |
+| kDB parameter reads | 73 |
+| DH kinematics | Full chain passed |
+| Gripper validation | Passed |
+| Gravity simulation | 1 second |
+| Open gripper cube drop | 196.445 mm |
+| Grasp penetration | 0.676 mm |
+| Grasp slip | 3.027 mm |
+| Simulated mass | 5.023 kg |
+
+The model uses simplified structural geometry and
+representative material densities. Separate motor,
+gearbox, bearing, and electronic component masses are
+not fully represented.
+
+The gripper uses nominal solid PETG density rather than
+an infill-adjusted density.
+
+The Newton physics validation passed, but nine CAD
+dimensional synchronization findings remain unresolved.
+
+Validation was performed on the CPU because an NVIDIA
+CUDA-compatible GPU was not available locally.
