@@ -76,3 +76,85 @@ class PickResetSampler:
             cube_pose,
             box_pose
         )
+
+
+class PlaceResetSampler:
+    """Precomputed randomized holding poses for place training."""
+
+    def __init__(self, seed=0):
+
+        self.rng = np.random.default_rng(seed)
+        self.ik = Kinematics()
+        self.poses = []
+
+        from scipy.spatial.transform import Rotation
+
+        for x in [0.25, 0.30, 0.35]:
+            for y in [-0.15, 0.0, 0.15]:
+                for z in [0.0345, 0.08, 0.14, 0.20]:
+                    for yaw in [np.pi / 2, np.pi]:
+
+                        result = self.ik.solve(
+                            [x, y, z],
+                            downward_rotation(yaw)
+                        )
+
+                        if not result["success"]:
+                            continue
+
+                        q = result["q"]
+                        frame = self.ik.forward(q)
+
+                        cube = np.zeros(7)
+                        cube[:3] = frame[:3, 3]
+                        cube[3:] = Rotation.from_euler(
+                            "z", yaw
+                        ).as_quat()
+
+                        self.poses.append((q, cube))
+
+        if not self.poses:
+            raise RuntimeError("No valid place IK poses")
+
+        self.arms = np.array(
+            [p[0] for p in self.poses],
+            dtype=np.float32
+        )
+
+        self.cubes = np.array(
+            [p[1] for p in self.poses],
+            dtype=np.float32
+        )
+
+        print(
+            f"Place reset bank: {len(self.poses)} poses",
+            flush=True
+        )
+
+    def sample(self, n):
+
+        ids = self.rng.integers(
+            0, len(self.poses), size=n
+        )
+
+        arm = self.arms[ids].copy()
+        cube = self.cubes[ids].copy()
+
+        box = np.zeros((n, 7), dtype=np.float32)
+
+        box[:, 0] = self.rng.uniform(
+            *task.BOX_X, size=n
+        )
+
+        side = np.where(
+            cube[:, 1] > 0, -1.0, 1.0
+        )
+
+        box[:, 1] = side * self.rng.uniform(
+            *task.BOX_ABS_Y, size=n
+        )
+
+        box[:, 2] = task.TABLE_Z
+        box[:, 6] = 1.0
+
+        return arm, cube, box

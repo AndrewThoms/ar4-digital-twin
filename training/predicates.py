@@ -145,3 +145,124 @@ def pick_predicates(scene):
         "left_gap": left_gap,
         "right_gap": right_gap,
     }
+
+
+def place_predicates(scene):
+    """Vectorized placement success conditions."""
+
+    poses = scene.body_poses()
+
+    cube = poses[:, scene.body_indices["cube"]]
+    box = poses[:, scene.body_indices["box"]]
+
+    corners = cube_corners(cube)
+
+    # Cube corners relative to the box.
+    inverse = box[:, 3:7].clone()
+    inverse[:, :3] *= -1
+
+    local = quat_rotate(
+        inverse[:, None, :].expand(-1, 8, -1),
+        corners - box[:, None, :3]
+    )
+
+    half = task.BOX_INNER / 2 + 0.001
+
+    footprint = (
+        local[:, :, :2].abs().amax(dim=(1, 2))
+        <= half
+    )
+
+    bottom = local[:, :, 2].amin(dim=1)
+
+    below_rim = bottom < task.BOX_WALL_HEIGHT
+    above_floor = bottom >= -0.001
+
+    # Cube linear velocity.
+    import warp as wp
+
+    velocities = wp.to_torch(
+        scene.state.body_qd
+    ).reshape(scene.num_envs, -1, 6)
+
+    speed = torch.linalg.vector_norm(
+        velocities[:, scene.body_indices["cube"], 3:6],
+        dim=1
+    )
+
+    resting = speed < 0.05
+
+    inside = (
+        footprint
+        & below_rim
+        & above_floor
+        & resting
+    )
+
+    # Cube bounds relative to the grasp frame.
+    grasp_pos, grasp_quat = grasp_pose(scene)
+
+    inverse = grasp_quat.clone()
+    inverse[:, :3] *= -1
+
+    local = quat_rotate(
+        inverse[:, None, :].expand(-1, 8, -1),
+        corners - grasp_pos[:, None, :]
+    )
+
+    low = local.amin(dim=1)
+    high = local.amax(dim=1)
+
+    q = scene.robot_positions()
+
+    # Simplified finger bounding boxes.
+    left_min = -q[:, 6] - 0.008
+    left_max = -q[:, 6]
+
+    right_min = q[:, 7]
+    right_max = q[:, 7] + 0.008
+
+    clear_yz = (
+        (low[:, 1] > 0.012)
+        | (high[:, 1] < -0.012)
+        | (low[:, 2] > 0.014675)
+        | (high[:, 2] < -0.014675)
+    )
+
+    left_clear = (
+        (low[:, 0] > left_max + 0.002)
+        | (high[:, 0] < left_min - 0.002)
+        | clear_yz
+    )
+
+    right_clear = (
+        (low[:, 0] > right_max + 0.002)
+        | (high[:, 0] < right_min - 0.002)
+        | clear_yz
+    )
+
+    empty = left_clear & right_clear
+
+    release = (
+        footprint & below_rim
+        & above_floor & empty
+    )
+
+    placed = inside & empty
+
+    target = box[:, :3].clone()
+    target[:, 2] += 0.08
+
+    distance = torch.linalg.vector_norm(
+        cube[:, :3] - target,
+        dim=1
+    )
+
+    return {
+        "inside": inside,
+        "empty": empty,
+        "release": release,
+        "placed": placed,
+        "distance": distance,
+        "speed": speed,
+    }

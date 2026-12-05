@@ -445,7 +445,7 @@ class Scene:
 
         return q[ids]
 
-    def reset_worlds(self, env_ids, arm, cube, box):
+    def reset_worlds(self, env_ids, arm, cube, box, jaw_opening=None):
         """Reset selected worlds without changing other worlds."""
 
         ids = torch.as_tensor(
@@ -491,7 +491,16 @@ class Scene:
 
         # Reset arm and open both jaws.
         q[ids, :6] = arm
-        q[ids, 6:8] = self.upper[6:]
+        if jaw_opening is None:
+            jaw_opening = self.upper[6:]
+
+        jaw_opening = torch.as_tensor(
+            jaw_opening,
+            dtype=torch.float32,
+            device=self.device
+        )
+
+        q[ids, 6:8] = jaw_opening
 
         # Reset cube and box free joints.
         q[ids, 8:15] = cube
@@ -502,8 +511,8 @@ class Scene:
 
         # Synchronize controller targets.
         self.targets[ids, :6] = arm
-        self.targets[ids, 6:] = self.upper[6:]
-        self.jaw_target[ids] = self.upper[6:]
+        self.targets[ids, 6:] = jaw_opening
+        self.jaw_target[ids] = jaw_opening
 
         self.target_buffer[
             self.target_ids_t[ids]
@@ -549,3 +558,28 @@ class Scene:
 
         self.state.clear_forces()
         self.next_state.clear_forces()
+
+    def set_world_gravity(self, env_ids, enabled):
+        """Enable or disable gravity in selected worlds."""
+
+        ids = torch.as_tensor(
+            env_ids,
+            dtype=torch.long
+        ).cpu().numpy()
+
+        if len(ids) == 0:
+            return
+
+        gravity = self.model.gravity.numpy()
+
+        gravity[ids] = (
+            [0.0, 0.0, -9.81]
+            if enabled
+            else [0.0, 0.0, 0.0]
+        )
+
+        self.model.set_gravity(gravity)
+
+        self.solver.notify_model_changed(
+            newton.ModelFlags.MODEL_PROPERTIES
+        )
