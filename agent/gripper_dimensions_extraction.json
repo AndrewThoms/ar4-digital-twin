@@ -1,0 +1,245 @@
+{
+  "from_text": [],
+  "from_cells": [
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "base_size_x",
+      "number": 60.0,
+      "unit": "mm",
+      "value": "60.0",
+      "cell": "C2",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "base_size_y",
+      "number": 37.8,
+      "unit": "mm",
+      "value": "37.8",
+      "cell": "C3",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "base_size_z",
+      "number": 26.4,
+      "unit": "mm",
+      "value": "26.4",
+      "cell": "C4",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "base_volume",
+      "number": 19960.740814,
+      "unit": "mm^3",
+      "value": "19960.740814",
+      "cell": "C5",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "carriage_size_x",
+      "number": 72.0,
+      "unit": "mm",
+      "value": "72.0",
+      "cell": "C6",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "carriage_size_y",
+      "number": 43.547321,
+      "unit": "mm",
+      "value": "43.547321",
+      "cell": "C7",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "carriage_size_z",
+      "number": 20.35,
+      "unit": "mm",
+      "value": "20.35",
+      "cell": "C8",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "carriage_volume",
+      "number": 23628.822425,
+      "unit": "mm^3",
+      "value": "23628.822425",
+      "cell": "C9",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "center_bar_size_x",
+      "number": 72.0,
+      "unit": "mm",
+      "value": "72.0",
+      "cell": "C10",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "center_bar_size_y",
+      "number": 12.0,
+      "unit": "mm",
+      "value": "12.0",
+      "cell": "C11",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "center_bar_size_z",
+      "number": 8.017896,
+      "unit": "mm",
+      "value": "8.017896",
+      "cell": "C12",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "center_bar_volume",
+      "number": 3645.867123,
+      "unit": "mm^3",
+      "value": "3645.867123",
+      "cell": "C13",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "gear_size_x",
+      "number": 6.0,
+      "unit": "mm",
+      "value": "6.0",
+      "cell": "C14",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "gear_size_y",
+      "number": 21.082,
+      "unit": "mm",
+      "value": "21.082",
+      "cell": "C15",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "gear_size_z",
+      "number": 20.95916,
+      "unit": "mm",
+      "value": "20.95916",
+      "cell": "C16",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "gear_volume",
+      "number": 1669.074371,
+      "unit": "mm^3",
+      "value": "1669.074371",
+      "cell": "C17",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw1_size_x",
+      "number": 30.861,
+      "unit": "mm",
+      "value": "30.861",
+      "cell": "C18",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw1_size_y",
+      "number": 34.3,
+      "unit": "mm",
+      "value": "34.3",
+      "cell": "C19",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw1_size_z",
+      "number": 31.35,
+      "unit": "mm",
+      "value": "31.35",
+      "cell": "C20",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw1_volume",
+      "number": 6547.489727,
+      "unit": "mm^3",
+      "value": "6547.489727",
+      "cell": "C21",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw2_size_x",
+      "number": 30.861,
+      "unit": "mm",
+      "value": "30.861",
+      "cell": "C22",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw2_size_y",
+      "number": 31.5,
+      "unit": "mm",
+      "value": "31.5",
+      "cell": "C23",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw2_size_z",
+      "number": 31.35,
+      "unit": "mm",
+      "value": "31.35",
+      "cell": "C24",
+      "sheet": null
+    },
+    {
+      "entity": "Gripper",
+      "page_type": "Gripper",
+      "name": "jaw2_volume",
+      "number": 6513.986716,
+      "unit": "mm^3",
+      "value": "6513.986716",
+      "cell": "C25",
+      "sheet": null
+    }
+  ]
+}
