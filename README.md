@@ -453,3 +453,31 @@ dimensional synchronization findings remain unresolved.
 
 Validation was performed on the CPU because an NVIDIA
 CUDA-compatible GPU was not available locally.
+
+## Final Engineering Validation Status
+
+The simplified digital twin was validated using the
+course-provided tools:
+
+| Validation | Result |
+|---|---|
+| okf-validate | 0 errors, 5 warnings |
+| okf-ground | 0 errors, 0 warnings |
+| twin-guisave | Completed |
+| twin-check | 0 findings |
+| twin-sync | 9 unresolved findings |
+
+The remaining twin-sync findings concern three dimensional
+constraints in Link 2 and six dimensional constraints in
+Link 6 that reference provisional design parameters rather
+than source-grounded kDB quantities.
+
+These findings remain unresolved due to incomplete
+engineering dimensional evidence. The existing geometry
+was retained to preserve the validated Newton simulation
+and reinforcement learning training configuration.
+
+The project therefore passes the Newton functional
+validation but does not fully satisfy the CAD-to-kDB
+synchronization requirement.
+
