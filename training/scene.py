@@ -444,3 +444,108 @@ class Scene:
         )
 
         return q[ids]
+
+    def reset_worlds(self, env_ids, arm, cube, box):
+        """Reset selected worlds without changing other worlds."""
+
+        ids = torch.as_tensor(
+            env_ids,
+            dtype=torch.long,
+            device=self.device
+        )
+
+        if ids.numel() == 0:
+            return
+
+        arm = torch.as_tensor(
+            arm,
+            dtype=torch.float32,
+            device=self.device
+        )
+
+        cube = torch.as_tensor(
+            cube,
+            dtype=torch.float32,
+            device=self.device
+        )
+
+        box = torch.as_tensor(
+            box,
+            dtype=torch.float32,
+            device=self.device
+        )
+
+        q = wp.to_torch(
+            self.state.joint_q
+        ).reshape(
+            self.num_envs,
+            self.q_per_world
+        )
+
+        qd = wp.to_torch(
+            self.state.joint_qd
+        ).reshape(
+            self.num_envs,
+            self.dof_per_world
+        )
+
+        # Reset arm and open both jaws.
+        q[ids, :6] = arm
+        q[ids, 6:8] = self.upper[6:]
+
+        # Reset cube and box free joints.
+        q[ids, 8:15] = cube
+        q[ids, 15:22] = box
+
+        # Clear all velocities in selected worlds.
+        qd[ids] = 0.0
+
+        # Synchronize controller targets.
+        self.targets[ids, :6] = arm
+        self.targets[ids, 6:] = self.upper[6:]
+        self.jaw_target[ids] = self.upper[6:]
+
+        self.target_buffer[
+            self.target_ids_t[ids]
+        ] = self.targets[ids]
+
+        # Update rigid body transforms.
+        newton.eval_fk(
+            self.model,
+            self.state.joint_q,
+            self.state.joint_qd,
+            self.state
+        )
+
+        # Reset the solver's internal state.
+        mask = torch.zeros(
+            self.num_envs + 1,
+            dtype=torch.bool,
+            device=self.device
+        )
+
+        mask[ids] = True
+
+        self.solver.reset(
+            self.state,
+            world_mask=wp.from_torch(
+                mask,
+                dtype=wp.bool
+            ),
+            flags=0
+        )
+
+        # Synchronize the alternate state buffer.
+        for name in [
+            "joint_q",
+            "joint_qd",
+            "body_q",
+            "body_qd"
+        ]:
+            wp.copy(
+                getattr(self.next_state, name),
+                getattr(self.state, name)
+            )
+
+        self.state.clear_forces()
+        self.next_state.clear_forces()
