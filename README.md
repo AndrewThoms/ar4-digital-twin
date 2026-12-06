@@ -249,36 +249,39 @@ Both models passed check_skill validation. This confirms that they accept the re
 
 ### Engineering and Software Validation
 
-| Test | Result |
-|---|---|
-| Engineering agent automated tests | 181 passed, 1 warning |
-| Knowledge database validation | PASS - 5 warnings |
-| Engineering source grounding | PASS |
-| CAD geometry testing | Representative tests completed |
-| CAD assembly construction | Completed |
-| twin-guisave | Completed |
-| twin-sync | 9 unresolved findings |
-| twin-check | PASS - 0 findings |
-| DH kinematics validation | PASS |
-| Newton gravity and gripper tests | PASS |
-| Scripted physical pick | PASS |
-| CPU PPO smoke tests | PASS |
-| GPU PPO smoke tests | PASS |
-| Pick policy interface | PASS |
-| Place policy interface | PASS |
+Testing was performed to verify the engineering data, CAD models, physics simulation and reinforcement learning software.
+
+| Test | Purpose | Result |
+|---|---|---|
+| Engineering agent automated tests | Verify agent functionality. | 181 passed, 1 warning |
+| Knowledge database validation | Verify database structure and contents. | PASS - 5 warnings |
+| Engineering source grounding | Verify engineering values against source documents. | PASS |
+| CAD geometry testing | Check selected dimensions and mechanical clearances. | Completed |
+| CAD assembly construction | Assemble robot components and joints. | Completed |
+| `twin-guisave` | Verify FreeCAD models open and save correctly. | Completed |
+| `twin-sync` | Verify CAD dimensions are linked to the knowledge database. | 9 unresolved findings |
+| `twin-check` | Verify digital twin functionality. | PASS - 0 findings |
+| DH kinematics validation | Verify joint positions and movement relationships. | PASS |
+| Newton gravity and gripper tests | Verify basic physical behavior. | PASS |
+| Scripted physical pick | Demonstrate cube grasping and lifting using programmed movements. | PASS |
+| CPU PPO smoke tests | Verify training functionality on a CPU. | PASS |
+| GPU PPO smoke tests | Verify training functionality on a GPU. | PASS |
+| Pick policy interface | Verify trained model inputs and outputs. | PASS |
+| Place policy interface | Verify trained model inputs and outputs. | PASS |
+
+Testing demonstrated successful integration of the engineering and simulation components. The programmed pick test demonstrated that the simulated robot could grasp, lift and hold a cube.
+
+Nine CAD synchronization findings remain unresolved and require correction to meet mandatory course requirements.
 
 ### Combined Practice Evaluation
 
-A practice executor was developed to evaluate the
-pick and place policies sequentially without resetting
-the physical state between skills.
+The trained pick and place models were tested together using 512 attempts with varying object positions. Each skill was allowed five seconds to complete its task.
 
-The final evaluation used 512 episodes and practice
-seed 30000.
+Following a successful pick, the robot continued directly to the placement task without resetting its position. A fixed random seed of 30000 was used to make testing repeatable.
 
 | Metric | Result |
 |---|---:|
-| Completed episodes | 512 |
+| Completed attempts | 512 |
 | Successful picks | 5 |
 | Successful placements | 0 |
 | Pick success rate | 0.98% |
@@ -287,19 +290,18 @@ seed 30000.
 | Place timeouts | 5 |
 | Invalid simulation states | 0 |
 | Lost cubes | 0 |
-| Unfinished episodes | 0 |
+| Unfinished attempts | 0 |
 
-All 512 simulation episodes completed without detected
-invalid states or lost cubes. Five episodes successfully
-transitioned from the pick policy to the place policy.
+All 512 attempts completed without detected simulation errors or lost cubes. Five attempts successfully progressed from picking to placement.
+
+The evaluation demonstrated that the simulation, trained models and task sequence operated together. Additional training and reward improvements are required to achieve reliable pick-and-place performance.
 
 Evaluation files:
 
 - [512-episode evaluation](results/chain_evaluation_512.json)
-- [Eight-episode smoke test](results/chain_smoke.json)
+- [Eight-episode preliminary test](results/chain_smoke.json)
 
-These results represent local practice evaluation,
-not official course grading.
+These results represent local practice testing using simplified success criteria, not official course grading.
 
 ## 8. Shortcuts, Limitations and Future Work
 
