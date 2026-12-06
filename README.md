@@ -13,21 +13,17 @@ physics simulation, task planning and trained robotic skills.
 ### Major Accomplishments
 
 - Developed a Pydantic AI engineering extraction agent.
-- Integrated FreeCAD through MCP.
-- Constructed a source-grounded engineering knowledge database.
-- Implemented engineering quantity derivation and validation.
-- Created parametric models of the robot base and six arm links.
-- Developed a functional gripper with two movable jaws.
-- Constructed a complete articulated FreeCAD assembly.
-- Exported CAD geometry for physics simulation.
-- Implemented a Newton digital twin with eight degrees of freedom.
-- Passed Newton functional validation with zero findings.
-- Demonstrated physical grasping and lifting of a cube.
-- Implemented PDDL pick-and-place task planning.
-- Developed separate PPO pick and place training environments.
+- Integrated FreeCAD.
+- Create a file-based engineering knowledge database.
+- Performed engineering quantity derivation and validation.
+- Created parametric models of the robot base and the 6 arm links.
+- Developed a functional gripper with 2 movable jaws.
+- Constructed CAD assembly and exported the CAD geometry for simulation.
+- Implemented a Newton digital twin with 8 DoF and passed Newton functional validation with 0 findings.
+- Demonstrated physical gripping and lifting of a cube.
+- Implemented pick-and-place task planning and developed separate pick and place training environments.
 - Executed parallel GPU reinforcement learning in Google Colab.
-- Exported two TorchScript robotic skill policies.
-- Passed interface validation for both policies.
+- Exported 2 robotic skill policies and passed interface validation for both policies.
 - Implemented and executed a 512-episode combined practice evaluation.
 
 [Original Project Instructions](Project_Instructions_README.md)
