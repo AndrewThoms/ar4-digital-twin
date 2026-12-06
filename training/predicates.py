@@ -186,7 +186,7 @@ def place_predicates(scene):
     ).reshape(scene.num_envs, -1, 6)
 
     speed = torch.linalg.vector_norm(
-        velocities[:, scene.body_indices["cube"], 3:6],
+        velocities[:, scene.body_indices["cube"], :3],
         dim=1
     )
 
