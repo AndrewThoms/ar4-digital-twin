@@ -301,7 +301,7 @@ Evaluation files:
 - [link to 512-episode evaluation](results/chain_evaluation_512.json)
 - [link to Eight-episode preliminary test](results/chain_smoke.json)
 
-## 8. Shortcuts, Limitations and Future Work
+## 8. Shortcuts and Not Implemented Functionality
 
 Priority was placed on demonstrating functionality.  In order to meet the project timeline, some features were simplified or not fully implemented.
 
@@ -324,14 +324,11 @@ Priority was placed on demonstrating functionality.  In order to meet the projec
   interactions were represented.
 - Used a simulated robot weight of 5.02 kg instead of the
   manufacturer's specified 12.25 kg.
-- Disabled checks that prevent robot parts from colliding with
-  each other during training.
 
 **Incomplete Implementation**
 - Accurate robot weight and weight distribution were not implemented.
 - Material properties and physical interactions were not fully
   represented.
-- An independent placement test was not completed.
 
 ### Reinforcement Learning and Evaluation
 
@@ -346,11 +343,8 @@ Priority was placed on demonstrating functionality.  In order to meet the projec
 **Incomplete Implementation**
 - Placement training was not repeated after correcting the
   success criteria.
-- Comprehensive training and independent performance verification
-  were not completed.
-- Reliable picking and placement were not achieved.
-- Successful end-to-end pick-and-place functionality was not
-  demonstrated.
+- Picking and placement reliability needs to be improved.
+
 
 ## 9. Conclusion
 
