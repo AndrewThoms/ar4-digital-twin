@@ -155,7 +155,7 @@ STL files from FreeCAD and engineering parameters from the knowledge database.
 | Total degrees of freedom | 8 |
 | Gripper jaw travel | 14.5 mm per jaw |
 | Maximum jaw opening | 29 mm |
-| Simulated robot mass | Approximately 5.02 kg |
+| Simulated robot mass | Approximately 5.0 kg |
 
 The model includes joint limits, effort limits,
 velocity limits, material densities and collision geometry.
