@@ -190,68 +190,61 @@ lifting in the tested configuration.
 
 ### Task Planning
 
-A PDDL domain and problem were implemented to represent
-the pick-and-place task and its associated symbolic states.
+Planning Domain Definition Language (PDDL) was used to define the robot's task, including the starting conditions, required actions and desired outcome.
 
-The task sequence consists of picking up a cube and
-placing it inside a target box.
+The task consists of picking up a cube and placing it inside a target box.
 
 ### Reinforcement Learning Environment
 
-Separate Newton simulation environments were developed
-for pick and place training using PPO.
+Separate Newton simulation environments were developed to train the robot to pick up and place the cube using Proximal Policy Optimization (PPO), a reinforcement learning algorithm.
 
-The training pipeline includes:
+The training process includes:
 
-- Randomized object configurations.
-- Robot initialization and inverse kinematics.
-- A 37-element observation vector.
-- A seven-element action vector.
-- Joint position and gripper control.
-- Reward functions and geometric success predicates.
-- Parallel simulation environments.
-- Policy checkpoint saving.
-- TorchScript policy export.
+- Varying object positions and orientations.
+- Establishing robot starting positions.
+- Providing 37 inputs describing the robot and its surroundings.
+- Providing seven control outputs for the robot joints and gripper.
+- Rewarding the robot for progress toward successful task completion.
+- Running multiple simulations simultaneously to accelerate training.
+- Saving trained models at different stages of training.
+- Exporting trained models for testing and evaluation.
 
 ### Pick Policy Development
 
-Initial PPO training was followed by reward shaping
-and the implementation of a near-cube training curriculum.
+Initial training focused on teaching the robot to approach, grasp and lift the cube.
 
-The curriculum provided additional opportunities for the
-policy to learn grasping and lifting behavior.
+The reward system was adjusted to encourage successful grasping and lifting. Additional training was performed with the gripper starting closer to the cube to help the robot learn these movements.
 
 ### Place Policy Development
 
-A separate place environment was implemented with
-prepared grasp configurations, placement rewards,
-gripper release and object placement predicates.
+A separate training environment was developed to teach the robot to move a held cube toward the target box and release it.
+
+Training began with the cube already held by the gripper. Rewards encouraged accurate movement, controlled release and successful placement inside the box.
 
 ### Final Training Configuration
 
 | Parameter | Pick | Place |
 |---|---:|---:|
-| Parallel environments | 1,024 | 1,024 |
+| Simultaneous simulations | 1,024 | 1,024 |
 | Training iterations | 100 | 100 |
-| Training seeds | 1 | 1 |
-| Training transitions | 2,457,600 | 2,457,600 |
+| Independent training runs | 1 | 1 |
+| Simulation steps | 2,457,600 | 2,457,600 |
 | GPU training time | Approximately 32 min | Approximately 31 min |
 
-The final training runs generated approximately
-4.92 million simulation transitions in total, in addition
-to the earlier pick training experiments.
+The final training runs completed approximately 4.92 million simulation steps, in addition to earlier pick training experiments.
 
-CPU and GPU training smoke tests were completed successfully.
+Initial training functionality was successfully tested using both CPU and GPU hardware.
 
-### Policy Export
+### Trained Model Export
 
-The selected policies were exported as TorchScript files:
+The selected trained models were exported as TorchScript files for use in the robot simulation:
 
 - [Pick policy](skills/pick.pt)
 - [Place policy](skills/place.pt)
 
-Both policies passed check_skill validation for the
-required observation and action dimensions and finite outputs.
+Both models passed `check_skill` validation, confirming that they accept the required inputs and produce valid control outputs.
+
+This validation confirms model compatibility with the required software interface, rather than successful completion of the pick-and-place task.
 
 ## 7. Testing and Evaluation Results
 
