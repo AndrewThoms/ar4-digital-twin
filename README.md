@@ -18,11 +18,11 @@ physics simulation, task planning and trained robotic skills.
 - Performed engineering quantity derivation and validation.
 - Created parametric models of the robot base and the 6 arm links.
 - Developed a functional gripper with 2 movable jaws.
-- Constructed CAD assembly and exported the CAD geometry for simulation.
-- Implemented a Newton digital twin with 8 DoF and passed Newton functional validation with 0 findings.
+- Constructed CAD assembly and exported the geometry for simulation.
+- Implemented a Newton digital twin with 8 DoF and passed functional validation with 0 findings.
 - Demonstrated physical gripping and lifting of a cube.
-- Implemented pick-and-place task planning and developed separate pick and place training environments.
-- Executed parallel GPU reinforcement learning in Google Colab.
+- Implemented pick-and-place task planning and developed separate training environments.
+- Executed GPU reinforcement learning in Google Colab.
 - Exported 2 robotic skill policies and passed interface validation for both policies.
 - Implemented and executed a 512-episode combined practice evaluation.
 
