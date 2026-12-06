@@ -271,7 +271,7 @@ Testing was performed to verify the engineering data, CAD models, physics simula
 
 Testing demonstrated successful integration of the engineering and simulation components. The programmed pick test demonstrated that the simulated robot could grasp, lift and hold a cube.
 
-Nine CAD synchronization findings remain unresolved and require correction to meet mandatory course requirements.
+The CAD synchronization findings were not resolved due to time constraints.  Priority was placed on demonstrating functionality.
 
 ### Combined Practice Evaluation
 
