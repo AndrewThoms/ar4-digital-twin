@@ -481,3 +481,108 @@ The project therefore passes the Newton functional
 validation but does not fully satisfy the CAD-to-kDB
 synchronization requirement.
 
+
+## Reinforcement Learning and Skill Training
+
+The pick and place skills were trained using PPO from
+rsl_rl with the Newton digital twin in Google Colab
+on a Tesla T4 GPU.
+
+The training pipeline includes randomized task resets,
+geometric predicates, reward functions, observation
+and action interfaces, and TorchScript policy export.
+
+The final curriculum-based pick and place training runs
+each used 1024 parallel environments and 100 iterations.
+
+The selected policies are:
+
+- skills/pick.pt: pick checkpoint at iteration 50.
+- skills/place.pt: place checkpoint at iteration 99.
+
+Both policies passed the course check_skill interface
+validation, accepting 37 observations and producing
+7 actions.
+
+A separate scripted physical pick test demonstrated
+successful cube grasping and lifting in Newton.
+
+## Final Practice Evaluation
+
+The combined evaluation used 512 randomized episodes
+with practice seed 30000, a five-second timeout per
+skill, and 25 consecutive successful control steps
+required for each skill.
+
+The executor transfers successful pick episodes
+directly to the place policy without resetting the
+physical simulation state.
+
+| Evaluation metric | Result |
+|---|---:|
+| Episodes evaluated | 512 |
+| Successful picks | 5 |
+| Successful placements | 0 |
+| Pick success rate | 0.98% |
+| Conditional place success rate | 0.00% |
+| Combined success rate | 0.00% |
+| Pick timeouts | 507 |
+| Place timeouts | 5 |
+| Lost cubes | 0 |
+| Non-finite states | 0 |
+| Unfinished episodes | 0 |
+
+The evaluation results are available in:
+
+    results/chain_evaluation_512.json
+
+The evaluation executor is available in:
+
+    training/evaluate_chain.py
+
+## Evaluation Limitations
+
+The simulation and evaluation pipeline operated without
+non-finite states, but the trained policies did not
+complete the combined pick-and-place task successfully.
+
+The primary limitation was insufficient pick policy
+performance. Only five episodes reached the place
+policy, and none completed placement.
+
+Training was limited to shortened PPO runs rather than
+the full multi-seed training and checkpoint comparison
+recommended in the course pipeline guide.
+
+The placement resting-speed predicate was corrected
+after training to use Newton's linear velocity
+components. The place policy was not retrained.
+
+The local evaluator uses simplified geometric predicates
+and does not implement an independent state-log judge.
+Its results are not official course grading results.
+
+Original manufacturer documents and annotated copies
+were retained locally. Third-party document redistribution
+permissions were not confirmed, limiting independent
+source verification from the repository alone.
+
+## Final Project Conclusion
+
+The project implemented a source-informed engineering
+knowledge database, parametric FreeCAD assembly,
+Newton digital twin, PPO training pipeline, trained
+skill exports, and combined evaluation executor.
+
+The Newton digital twin passed functional validation,
+and both trained skills passed interface validation.
+
+However, nine CAD synchronization findings remain
+unresolved, and the combined practice evaluation
+achieved a 0% success rate.
+
+The project therefore demonstrates implementation of
+the digital twin and reinforcement learning workflow,
+but does not fully satisfy the mandatory engineering
+validation and functional performance requirements.
+
