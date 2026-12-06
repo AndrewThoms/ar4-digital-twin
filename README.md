@@ -91,11 +91,11 @@ Engineering quantities were organized into a file-based knowledge database using
 
 Testing and validation was performed to verify the functionality, structure, calculations and source references.
 
-| Test | Result |
-|---|---|
-| Agent automated tests | 181 passed, 1 warning |
-| okf-validate | 0 errors, 5 warnings |
-| okf-ground | 0 errors, 0 warnings |
+| Test | Result | Result |
+|---|---|---|
+| Agent automated tests | Tests document extraction, data processing, calculations, CAD operations and functionality. | 181 passed, 1 warning |
+| okf-validate | Verifies the database structure, required fields, quantities, units, formulas and relationships between components. | 0 errors, 5 warnings |
+| okf-ground | Verifies that the quantities are supported by source documents and that derived quantities can be traced to supporting data. | 0 errors, 0 warnings |
 
 All three validation processes completed without errors. The remaining warnings were non-blocking.
 
