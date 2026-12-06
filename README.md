@@ -103,8 +103,7 @@ Source references were validated using the available manufacturer manuals, techn
 
 ## 4. FreeCAD Mechanical Modeling
 
-Parametric FreeCAD models were developed for the complete
-robot structure.
+Parametric FreeCAD models were developed for each compenent.
 
 ### Components
 
@@ -116,36 +115,36 @@ robot structure.
 | Link 3 | Elbow and joint connection |
 | Link 4 | Forearm and wrist support |
 | Link 5 | Wrist motor housing |
-| Link 6 | End-effector mounting interface |
-| Gripper | Housing, carriage representation and two movable jaws |
+| Link 6 | Mounting interface |
+| Gripper | Housing and two movable jaws |
 
 Engineering quantities were connected to supported CAD
 dimensions through spreadsheet parameters and expressions.
 
-The individual components were consolidated into a native
+The individual components were consolidated into a
 FreeCAD assembly with joint definitions.
 
 ### CAD Testing
 
-The mechanical development included:
+Mechanical development included:
 
-- Solid geometry and dimensional verification.
-- Representative parametric dimension changes.
+- Dimensional verification.
+- Parametric dimension changes.
 - Mechanical interference and clearance checks.
 - Joint movement and assembly verification.
 - Gripper jaw movement and stroke verification.
 - STL mesh generation for physics simulation.
-- Successful processing using twin-guisave.
+- Verification that the models can be processes by FreeCAD application.
 
-The native FreeCAD models and STL exports are available
+The FreeCAD models and STL exports are available
 in the cad/ directory.
 
 ## 5. Newton Digital Twin
 
 The Newton digital twin was constructed using the CAD
-meshes and engineering parameters from the knowledge database.
+STL files from FreeCAD and engineering parameters from the knowledge database.
 
-### Model Characteristics
+### Model Overview
 
 | Parameter | Value |
 |---|---:|
@@ -158,7 +157,7 @@ meshes and engineering parameters from the knowledge database.
 | Maximum jaw opening | 29 mm |
 | Simulated robot mass | Approximately 5.02 kg |
 
-The model incorporates joint limits, actuator effort limits,
+The model includes joint limits, effort limits,
 velocity limits, material densities and collision geometry.
 
 ### Physics Validation
@@ -184,7 +183,7 @@ the robot could approach, grasp and lift a 25 mm cube.
 | Final cube center height | 82.30 mm |
 | Continuous holding duration | 1.52 seconds |
 
-This test demonstrated functional physical grasping and
+This test demonstrated the functional physical grasping and
 lifting in the tested configuration.
 
 ## 6. Task Planning and Reinforcement Learning
