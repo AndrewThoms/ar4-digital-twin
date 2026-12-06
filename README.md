@@ -1,588 +1,449 @@
-# AR4 digital twin
+# AR4 Digital Twin — Project Report
 
-You build a simulation twin of the Annin Robotics AR4 arm using only its documents. Your agent
-reads the manual, datasheets and Annin's spreadsheets into a kDB (Knowledge DB). Every number in
-the kDB cites the sentence or spreadsheet cell that states it. Your agent then uses those numbers
-to model each link in FreeCAD through MCP. You assemble the links into a Newton model. Your model
-must pass the checks in this repository.
+## 1. Project Overview
 
-The [project page](https://aegean.ai/aiml-common/projects/robotics/ar4-digital-twin) describes
-the task and its grading. This repository contains the environment, an agent starter and the
-tools that check your work. At grading time, the course runs the checks listed in
-[How the course grades](#how-the-course-grades).
+The objective of this project was to develop an AR4 robotic digital
+twin using engineering source documents, Pydantic AI, FreeCAD,
+Newton physics simulation and reinforcement learning.
 
-## Where the tools fit
+The digital twin was implemented and passed Newton functional
+validation. Both trained policies passed interface validation.
+However, CAD synchronization remains incomplete, and successful
+end-to-end pick-and-place behavior was not achieved.
 
-You build the orange boxes. The course provides the blue boxes. You submit the green boxes with
-your code.
+[Original Project Instructions](Project_Instructions_README.md)
 
-```mermaid
-graph TB
-    docs["AR4 manual, datasheets, spreadsheets<br/>and the few other sources listed below"]
-    kdb["kDB of AR4 specs<br/>every value with a cited source"]
-    agent["Your agent, on Pydantic AI<br/>reads the documents, drives FreeCAD"]
-    kcheck["okf-validate, okf-ground<br/>kdb-tools with the ar4 profile"]
-    mcp["twin-blwfish<br/>FreeCAD MCP server, every call logged"]
-    freecad["FreeCAD 1.1.3, headless<br/>parametric parts"]
-    cad["cad/<br/>one FreeCAD document and mesh per link"]
-    build["twin/build.py<br/>Newton ModelBuilder"]
-    calllog["logs/mcp-calls.jsonl<br/>the agent's tool calls"]
-    check["twin-check<br/>Newton harness checks"]
+## 2. Repository Structure
 
-    docs --> agent -->|"writes"| kdb
-    kdb --> agent
-    kdb --> kcheck
-    kcheck -->|"findings to fix"| agent
-    agent <-->|"MCP over stdio"| mcp
-    mcp <--> freecad
-    mcp -->|"records"| calllog
-    freecad -->|"exports"| cad
-    cad --> build
-    kdb -->|"masses, limits, gear ratios"| build
-    build --> check
-    check -->|"findings to fix"| agent
-
-    classDef yours fill:#e65100,stroke:#bf360c,color:#fff
-    classDef given fill:#0277bd,stroke:#01579b,color:#fff
-    classDef data fill:#2e7d32,stroke:#1b5e20,color:#fff
-    class agent,build yours
-    class docs,mcp,freecad,check,kcheck given
-    class kdb,cad,calllog data
-```
-
-You cannot use the public AR4 URDF or Annin's CAD files as sources. You must get geometry from the
-dimensions in the documents. You must get masses from material densities and datasheets.
-
-You may also use two kinds of software as sources, only for the values named here:
-
-| Source | You may cite it for |
+| Folder | Purpose and project contribution |
 |---|---|
-| The lab's AR4 firmware, `annin_ar4_firmware/AR4_teensy/AR4_teensy.ino` in [aegean-ai/ar4_ros_driver](https://github.com/aegean-ai/ar4_ros_driver) | each joint's velocity limit (`JOINT_MAX_SPEED`) |
-| The gripper driver: [ar4_ros_driver](https://github.com/ycheng517/ar4_ros_driver) (its gripper driver configuration and code, the gripper firmware `AR4_nano.ino`, and the jaw travel the driver reads as its closed and open positions, which is 14 mm in the driver's `ar_gripper_macro.xacro`) and the [Arduino Servo library](https://github.com/arduino-libraries/Servo) the firmware uses | the gripper's `jaw_force` and `jaw_speed`, and the values you compute them from |
+| agent/ | Engineering agent, document extraction, CAD generation and verification scripts |
+| cad/ | Parametric FreeCAD components, robot assembly and STL exports |
+| docker/ | Containerized development environment |
+| docs/ | Course reference documentation |
+| kdb/ | Engineering knowledge database, extracted quantities and source provenance |
+| planning/ | PDDL pick-and-place task definitions |
+| results/ | Practice evaluation results |
+| skills/ | Trained TorchScript pick and place policies |
+| src/ | Course-provided validation tools |
+| starter/ | Course starter implementation |
+| tests/ | Automated software tests |
+| training/ | Simulation environments, PPO training, policy export and evaluation |
+| twin/ | Newton digital twin implementation |
 
-Cite the file, commit and line or key, just as you cite a PDF page. You cannot use anything else
-in these repositories as a source. Do not use the URDF or the driver's description package for
-geometry, mass or inertia. You may use the jaw travel from that package only to compute
-`jaw_force` and `jaw_speed`. You cannot use it to size the gripper.
+### README Files
 
-The gripper is the one exception. You model Annin's servo gripper from Chapter 5 of the AR4 MK4 robot
-manual v1.1. The manual does not give the gripper's dimensions. You may use the gripper STEP files in
-`AR4-Servo-Gripper-CAD.zip` in the
-[Annin-Robotics/downloads](https://github.com/Annin-Robotics/downloads) repository as a source
-for the gripper only. Measure the dimensions you need, such as the jaw stroke. Cite each
-measurement in your kDB.
+- [Project_Instructions_README.md](Project_Instructions_README.md): Original assignment, preserved without modification.
+- [agent/README.md](agent/README.md): Engineering agent documentation.
+- [cad/README.md](cad/README.md): CAD documentation.
+- [starter/README.md](starter/README.md): Starter implementation documentation.
 
-## Models and agents you may use
+### Development Environment
 
-You must build the agent yourself in Python with Pydantic AI. The course does not accept
-commercial agent products or hosted agent services. These include the ChatGPT, Claude or Gemini
-apps, Claude Code and hosted agent platforms. The course also does not accept a framework that
-runs its own agent to write the kDB or drive FreeCAD.
+Development was performed using Windows, WSL Ubuntu, VS Code,
+Docker and GitHub. GPU training was performed in Google Colab
+using a Tesla T4 GPU.
 
-You may get the model behind your agent from one of three places:
+## 3. Engineering Agent and Knowledge Database
 
-1. A local OpenAI-compatible server with an open-weight model, such as Ollama, llama.cpp, vLLM,
-   SGLang or LM Studio.
-2. A free model on [OpenRouter](https://openrouter.ai/models), whose model ids end in `:free`.
-   Free models are rate limited, so your runs are slower.
-3. A paid model on OpenRouter, with a strict credit limit set on your API key before you start.
+A Pydantic AI agent was developed to extract engineering
+quantities from manufacturer manuals, motor datasheets,
+spreadsheets and firmware sources.
 
-You cannot use another hosted model API. Keep your OpenRouter key in an environment variable.
-Never put it in a file you commit. The starter reads it from the variable named in `kdb.toml`.
+The knowledge database includes:
 
-## Set up
+- Joint limits and velocity limits.
+- Denavit-Hartenberg (DH) kinematic parameters.
+- Motor specifications and transmission ratios.
+- Joint effort limits.
+- Material properties.
+- Gripper dimensions, stroke, force and speed.
 
-You need Docker. Build the project image once from the repository root:
+The agent uses MCP to support parametric FreeCAD construction.
+Extraction, source grounding and derived engineering quantities
+were implemented and tested.
 
-```bash
-docker build -f docker/Dockerfile -t ar4-twin .
-```
+Validation results:
 
-The image contains FreeCAD 1.1.3, the blwfish server, Newton 1.7.0 and the tools below. Their
-versions are pinned. `docker/run.sh` runs any command in the image with the repository mounted at
-`/work`. The container uses `.home/` as its home directory and writes logs to `logs/`. Both
-directories stay in your checkout. Git ignores them.
+- Agent automated tests: 181 passed, 1 warning.
+- okf-validate: 0 errors, 5 warnings.
+- okf-ground: 0 errors, 0 warnings.
 
-## Run
+These grounding checks were performed locally with the
+engineering source documents available.
 
-Start your agent from `starter/`. It runs on your machine with uv. It starts the FreeCAD server
-through `docker/run.sh twin-blwfish`. Its README explains what it already does and what you need
-to do.
+## 4. FreeCAD and Newton Digital Twin
 
-```bash
-cd starter && cp kdb.toml.example kdb.toml && uv sync
-uv run twin --kdb ../kdb --repo .. ingest ../kdb/documents/ar4-manual.pdf
-uv run twin --kdb ../kdb --repo .. cad links/link-2.md
-```
+### FreeCAD Modeling
 
-Check the kDB, your agent's FreeCAD calls and the twin:
+The following components were constructed using simplified
+parametric FreeCAD geometry:
 
-```bash
-docker/run.sh okf-validate kdb
-docker/run.sh okf-ground kdb
-docker/run.sh twin-mcp-log summary logs/mcp-calls.jsonl
-docker/run.sh twin-guisave               # save every document in cad/ once with GUI FreeCAD
-docker/run.sh twin-sync                   # the FreeCAD documents in cad/ against the kDB
-docker/run.sh twin-check twin/build.py
-docker/run.sh twin-check twin/build.py --json   # a report your agent can read
-```
+- Robot base.
+- Links 1 through 6.
+- Gripper housing and two movable jaws.
+- Complete robot assembly with joint definitions.
 
-Each check exits 0 when there are no errors. It exits 1 when there are errors. It exits 2 when it
-could not run.
+Engineering quantities from the knowledge database were used
+to drive supported CAD dimensions through spreadsheet
+parameters and expressions.
 
-## The kDB
+Testing included geometry validity, representative dimensional
+changes, mechanical clearance and joint movement.
 
-The kDB is an OKF bundle in `kdb/`. Put the documents under `kdb/documents/`. Put highlighted
-copies of the PDFs under `kdb/annotated/`. Give each arm part one page. List its numbers under
-`quantities`:
+The native FreeCAD models and STL exports are stored in cad/.
 
-```yaml
-type: Joint
-title: J2
-parent: /links/link-1.md
-child: /links/link-2.md
-quantities:
-  upper_limit: {value: 90, unit: deg, source: manual-p37-2}
-  velocity_limit: {value: 180, unit: deg/s, formula: "6 * /motors/j2.md#max_speed / /gearboxes/j2.md#ratio"}
-```
+The assembly was successfully processed using twin-guisave.
 
-Each quantity cites a source on its page or gives a formula that uses other quantities. A source
-is a sentence in a PDF or a spreadsheet cell. Cite a spreadsheet cell by file, sheet and cell:
+Nine unresolved twin-sync findings remain in Links 2 and 6.
+Some dimensional constraints are not fully connected to
+source-grounded knowledge database quantities.
 
-```yaml
-sources:
-  - {id: dh-d1, resource: /documents/ar4-dh.xlsx, sheet: DH, cell: C2, value: "150"}
-```
+### Newton Simulation
 
-Put values from the firmware or driver in a CSV file under `kdb/documents/`. Use one row for each
-value. Include the file, commit and line or key for each value. Then cite the CSV cell in the
-source, as in
-`{id: j1-speed, resource: /documents/driver-values.csv, cell: B2, value: "60"}`.
+The Newton digital twin was constructed using the exported
+CAD meshes and engineering parameters from the knowledge
+database.
 
-The `ar4` profile checks the pages. Every quantity needs a number and a unit from
-`twin_tools.units`. It also needs a source or a formula. The check recomputes each formula. The
-result must match the stated value. A Joint needs its two limits, a velocity limit, an effort
-limit and its four DH quantities. It must connect two Link pages. A Link names its Material page.
-A Material needs its density. A Gearbox needs its ratio. A Gripper needs its `jaw_stroke`,
-`jaw_force`, `jaw_speed` and `material`.
+The model contains:
 
-`twin/build.py` reads every number with `twin_tools.kdb.si`. This function converts each value to
-SI units:
+- 10 rigid bodies.
+- 10 joints, including fixed joints.
+- Six revolute arm degrees of freedom.
+- Two prismatic gripper degrees of freedom.
 
-```python
-from twin_tools.kdb import si
-upper = si("joints/j2.md", "upper_limit")   # 90 deg on the page, 1.5708 rad here
-```
+Testing included kinematics, gravity, joint limits,
+gripper movement and physical grasping.
 
-A Joint states its row of Annin's DH table as `dh_theta_offset` and `dh_alpha` for angles, and
-`dh_d` and `dh_a` for lengths. A zero still needs a unit and a source. Use standard DH, as in
-Annin's spreadsheet. Frame n is the frame of link n. Joint n turns about the z axis of frame n-1.
-The world frame is frame 0. Link n's transform is
-`A_n = Rz(theta_offset_n + q_n) Tz(d_n) Tx(a_n) Rx(alpha_n)`.
+The twin-check validation passed with zero findings.
 
-`twin_tools.dh` builds the frames from these rows. `dh.row("joints/j2.md")` reads a joint's row
-with `si`. `dh.frames(rows, q)` returns `[T_00, T_01, ..., T_0n]`. `dh.axes(frames)` returns the
-origin and unit z of frame n-1 for each joint n.
+The simulated robot mass is approximately 5.02 kg compared
+with the manufacturer specification of 12.25 kg. The difference
+reflects simplified geometry and incomplete representation
+of internal components.
 
-`twin-check` finds the arm's joints by their labels `J1` to `J6`. It reads joint n's DH row from
-`joints/j<n>.md`. For each pair of labeled joints J(n-1) and J(n), it checks the angle and
-distance between their axes against alpha and a of row n-1. When all six labels are present, it
-also checks each axis against the frames from the six rows. It does not check a joint with any
-other label. If any label from `J1` to `J6` is missing, it skips the full-chain check without a
-finding. The summary then says `kinematics pairs only`.
+### Physical Manipulation Test
 
-## Train the skills
+A scripted physical pick test was completed successfully.
 
-After your twin passes `twin-check`, build the pipeline that trains the `pick` and `place` skills
-on it with PPO from rsl_rl. Then chain the skills and judge the result. Train on your own GPU or
-on Colab. Your skills must use the interface in `src/twin_tools/skill.py`. The task constants are
-in `src/twin_tools/task.py`. The [pipeline guide](docs/pipeline-guide.md) covers each part. It
-includes the settings, rewards and rsl_rl configuration that trained working skills on the
-course's reference twin.
+The robot approached, grasped and lifted a 25 mm cube.
 
-## How the course grades
+- Maximum cube center height: approximately 90 mm.
+- Final cube center height: approximately 82 mm.
+- Continuous holding duration: approximately 1.52 seconds.
 
-The course grades your twin and your two skills together. It builds your twin from
-`twin/build.py`. It loads your `pick` and `place` skills. It runs them in 512 worlds through the
-course's pick-and-place environment. Your grade is the fraction of those episodes that succeed.
-An episode succeeds when the cube rests in the box and the gripper is empty. Both conditions must
-stay true for `HOLD_S` (0.5 s, 25 control steps in a row).
+This demonstrated physical grasping capability in the tested
+configuration, but did not demonstrate a learned pick policy
+or successful placement.
 
-The plan is fixed: `pick`, then `place`. The grader runs `pick` until the cube has been held for
-`HOLD_S`. It then hands the world to `place` at once. It restarts the arm targets and the last
-action as the skill's start requires. Each action gets 5 s. The episode fails if a skill does not
-reach its goal in that time. The episode also fails if the cube moves beyond 1 m of the base or
-the world becomes non-finite. The judge decides every episode from the logged state. It does not
-use claims from the executor.
+## 5. Reinforcement Learning
 
-You can estimate your grade with the practice seed. The constants are in
-`src/twin_tools/task.py`: `EVAL_EPISODES` is 512, `ACTION_TIMEOUT_S` is 5.0, `HOLD_S` is 0.5 and
-`PRACTICE_SEED` is 30000. Chain your skills as the [pipeline guide](docs/pipeline-guide.md)
-describes. Use `PRACTICE_SEED` wherever the guide asks for a seed your training never used. Draw
-512 episodes from it. Your chain is not the course's grader, so your estimate will not
-match your grade exactly.
+### Task Planning and Training Environment
 
-The course trained its own skills on other seeds. Keep `PRACTICE_SEED` out of your training seeds
-too. Training a skill on the practice worlds makes your estimate too high.
+The pick-and-place task was defined using PDDL.
 
-The practice seed does not decide your grade. The course uses a different, unpublished seed for
-evaluation. A skill that works only on the practice worlds loses points. The speed and
-self-collision flags in a round's report are informational. They do not change a verdict or the
-success rate.
+Separate pick and place reinforcement learning environments
+were implemented using Newton and PPO.
 
-Before each round, the course checks your submission. It refuses to grade your submission if any
-of these checks reports an error, and it tells you why:
+The training pipeline includes:
 
-1. `okf-validate` on `kdb/` with the `ar4` profile. The grader checks the pages only and does not
-   open a lake, so the `action.no-lake` warning does not matter.
-2. `okf-ground` on `kdb/`.
-3. `twin-sync` on `cad/` against `kdb/`.
-4. `twin-check` on `twin/build.py`.
-5. `check_skill` on your `pick` and `place` skill files.
+- Randomized object and robot reset configurations.
+- A 37-element observation vector.
+- A seven-element action vector.
+- Reward functions and geometric success predicates.
+- Parallel simulation environments.
+- Policy checkpoint saving and TorchScript export.
 
-Warnings do not cause the course to refuse a submission. The grader takes `twin/build.py`, `kdb/`
-and `cad/ar4.FCStd` from your one repository. The round's record names that assembly. The grader
-refuses a submission if `cad/ar4.FCStd` is missing. It also refuses one if `kdb/` or
-`cad/ar4.FCStd` is a symlink to a place outside the repository. `twin-sync` compares only the
-documents at the top of `cad/` with the kDB. Grading does not check the gripper's documents in
-`cad/gripper/` against the kDB. Check them yourself. Run every check on your submission before
-you hand it in.
+### Pick Training
 
-## Tools
+Initial pick training was stopped after approximately
+250 iterations because successful grasping was not achieved.
 
-| Tool | What it does |
+Reward shaping was introduced and additional training was
+attempted. A simplified near-cube curriculum was subsequently
+implemented to improve grasp learning.
+
+The final curriculum training run used:
+
+- 1,024 parallel environments.
+- One training seed.
+- 100 training iterations.
+- Approximately 2.46 million training transitions.
+- Approximately 32 minutes of GPU training.
+
+Two checkpoints were screened using 128 practice episodes.
+
+| Checkpoint | Successful picks | Success rate |
+|---|---:|---:|
+| model_50.pt | 3/128 | 2.34% |
+| model_99.pt | 2/128 | 1.56% |
+
+The model_50 checkpoint was selected provisionally.
+
+### Place Training
+
+A separate place environment was implemented using prepared
+grasp configurations and a placement reward function.
+
+The final place training run used:
+
+- 1,024 parallel environments.
+- One training seed.
+- 100 training iterations.
+- Approximately 2.46 million training transitions.
+- Approximately 31 minutes of GPU training.
+
+Two checkpoints were screened using 128 practice episodes.
+
+| Checkpoint | Reported successful placements | Reported success rate |
+|---|---:|---:|
+| model_50.pt | 0/128 | 0.00% |
+| model_99.pt | 28/128 | 21.88% |
+
+The model_99 checkpoint was selected.
+
+The placement velocity predicate was subsequently found to
+use angular rather than linear velocity. This was corrected
+before the final combined evaluation, but the place policy
+was not retrained.
+
+The preliminary standalone placement results therefore
+do not establish performance under the corrected predicate.
+
+The preliminary checkpoint screening also used approximate
+success detection rather than an independent evaluation judge.
+
+### Policy Export
+
+Both selected policies were exported as TorchScript files:
+
+- [skills/pick.pt](skills/pick.pt)
+- [skills/place.pt](skills/place.pt)
+
+Both policies passed check_skill interface validation,
+including observation and action dimensions and finite outputs.
+
+Interface validation does not establish successful manipulation.
+
+## 6. Testing and Final Results
+
+| Test | Result |
 |---|---|
-| `twin-blwfish` | Starts the [blwfish FreeCAD MCP server](https://github.com/blwfish/freecad-mcp) (v8.4.0) on stdio behind the call logger. Point your agent's MCP configuration at it. |
-| `twin-mcp-log` | `run` logs every message between an agent and a stdio MCP server. `summary` lists the tool calls in a log and marks the failed ones, including failures the server reports as successes. |
-| `twin-check` | Loads `twin/build.py`, builds the Newton model and checks it: every link has mass, every joint has limits, an effort limit and a velocity limit, every one of those values and every shape density was read from the kDB, the gripper built alone matches the one on the arm, the axes of the joints labeled `J1` to `J6` follow the DH rows in the kDB, the arm released at rest under gravity stays finite and inside its limits, and the gripper holds the course cube. |
-| `twin-guisave` | Opens every `.FCStd` under `cad/`, `cad/gripper/` included, in GUI FreeCAD on a virtual display, shows the parts, gives each assembly joint its view provider, solves the assembly and saves. Run it in the container after every change to `cad/`. |
-| `twin-sync` | Opens the FreeCAD documents in `cad/` with `freecadcmd` and compares them with the kDB: every spreadsheet reference names a quantity, every spreadsheet value matches it (in the assembly's sheet too, if it has one), every sketch constraint and pad length is bound to the spreadsheet, every STL matches its recomputed part, and every link sits at its DH frame in `cad/ar4.FCStd`. Run it in the container. |
-| `okf-validate`, `okf-ground` | The [kdb-tools](https://github.com/aegean-ai/kdb-tools) checks, with the `ar4` profile's rules. `okf-ground` checks every source against its document. |
-
-Newton accepts a joint with no limits and a link with no mass without complaint. It uses limits of
-1e10 and effort and velocity limits of 1e6. It gives an empty link a mass of 0. It gives a shape
-with no density 1000 kg/m³. `twin-check` reports each of these. It also reports any limit, density
-or mass that `build.py` types in instead of reading from the kDB with `twin_tools.kdb.si`. The
-check follows the exact number object that `si` returned. Pass that number to the builder
-unchanged. It reports a typed number even if a read returned the same number. It also reports a
-number computed from reads, such as a sum or ratio. If the twin needs a computed value, put it on
-a kDB page as a formula quantity and read it. The read must come from the page and quantity that
-the value belongs to. Joint `J<n>` reads `lower_limit`, `upper_limit`, `effort_limit` and
-`velocity_limit` from `joints/j<n>.md`. A joint with another label reads them from a Joint page.
-`JAW1` and `JAW2` read `jaw_stroke` for the open limit, `jaw_force` and `jaw_speed` from your
-Gripper page. A shape on a body labeled like a link page, such as `link-2` for
-`links/link-2.md`, takes its density from that link's Material page. Any other density must be a
-quantity named `density` or ending in `_density`. Any other mass must be a quantity named `mass`
-or ending in `_mass`. `twin-check` also reads each of these pages again from disk. Each value
-must come from a read of the right kind. A revolute joint's limits, effort limit and velocity
-limit come from an angle, torque and angular speed. A prismatic joint's values come from a
-length, force and speed. A density comes from a density. A mass comes from a mass. A jaw's closed
-limit of 0 needs no page. Findings for the gripper built by `build_gripper()` end in
-`(build_gripper)`. Use `--no-trace` while you develop, before your kDB has the values.
-
-`build.py` also defines `build_gripper(builder)`. It builds the gripper alone with its base fixed
-to the world and returns the grasp frame. The frame sits midway between the jaws' inner faces. It
-also sits halfway along their contact length. Its z axis points out of the gripper. The `gripper`
-check builds it and compares its jaws, `JAW1` and `JAW2`, with the jaws on the arm. The `grasp`
-check runs last. It runs only when every other check has passed. It places a 25 mm, 50 g cube on
-the grasp frame with the jaws open. Gravity pulls along the frame's z axis and out of the
-gripper. The cube must fall while the jaws are held open. This confirms that nothing else holds
-it. The jaws then close at their effort limit. After they close, neither jaw may sink more than
-2 mm into the cube. The summary reports the deeper jaw as `grasp_penetration_m`. The cube may
-then slide at most 5 mm in 2 s. The check gives every gripper shape and the cube a friction
-coefficient of 0.8 and a stiff contact, regardless of your twin's settings. This includes a
-finger or pad on a body welded to a jaw. Such a shape counts toward that jaw's penetration. Use
-`--no-grasp` to skip this check.
-
-## Known issues with the FreeCAD server
-
-blwfish v8.4.0 on FreeCAD 1.1.3 has these defects. Your agent will encounter them. It must check
-what it built instead of trusting the tool results.
-
-- Many failures come back as a normal result whose text is `{"error": ...}`. `twin-mcp-log summary`
-  counts these as failures, and the starter sends them back to the model.
-- Some failures come back with no error at all, such as
-  `{"result": "No active document. Call view_control(operation='create_document') first."}`.
-- `execute_python` can return only a style tip while the code it ran had no effect. Assigning a
-  new shape to a parametric object such as a `Part::Box` and then calling `recompute()` rebuilds the
-  box from its own parameters, so a cut made that way disappears.
-- `add_constraint` with an expression FreeCAD cannot resolve adds the constraint with value 0 and
-  reports success.
-- `add_rectangle` and `add_circle` add their own fixed size and position constraints. Your own
-  constraints on top over-constrain the sketch. The features built on it then fail to compute,
-  while `pocket` and `recompute` still report success and the measurement tools report the last
-  valid shape.
-- `varset_operations` with `add_property` ignores its `value`, so the property stays at 0. Set the
-  value afterwards with `set_property` and read it back.
-- `execute_python` can save the open document by itself, and the result then carries an `autosave`
-  field. A value you changed only to test the part can end up in the saved file, so set it back
-  and save again before you export.
-- `get_mass_properties` fails because the Body's shape is a compound. Measure `Shape.Solids[0]`.
-- Exports and saves work only under the home directory (`/work/.home` in the container) or `/tmp`.
-- FreeCAD rejects spreadsheet aliases that are unit symbols, such as `W` or `T`.
-
-
-## Keeping FreeCAD in sync
-
-`twin-sync` finds where your FreeCAD documents have drifted from your kDB. Give each link one
-document named `cad/<page stem>.FCStd`. Put its mesh at `cad/<page stem>.stl`. These files
-correspond to the page `kdb/links/<page stem>.md`. The assembly is `cad/ar4.FCStd`. `twin-sync`
-compares only the `.FCStd` files at the top of `cad/` with the kDB. It does not check the
-gripper's documents against the kDB. Keep them in a subdirectory such as `cad/gripper/`. Check
-them against the kDB yourself.
-
-After each change, save every document in `cad/` once with GUI FreeCAD by running
-`docker/run.sh twin-guisave`. The FreeCAD MCP server saves without the GUI. GUI FreeCAD then
-opens the parts hidden and the joints without markers. `twin-sync` reports any document under
-`cad/` that was not saved this way as `sync.gui`. Grading refuses it.
-
-Each link document has a spreadsheet labeled `kDB`. Row r contains three cells:
-
-| Cell | Holds | Example |
-|---|---|---|
-| A | The quantity's reference | `/links/link-2.md#length` |
-| B | Its value, with an alias | `280`, alias `length` |
-| C | The value's unit, a key of `twin_tools.units` | `mm` |
-
-The assembly may also have a `kDB` spreadsheet for quantities it binds itself, such as the
-gripper's `jaw_stroke`. `twin-sync` checks its rows in the same way with `sync.ref` and
-`sync.value`. An assembly with no `kDB` sheet does not produce a finding.
-
-Column B contains a plain number in the unit from column C. The tool reads the sheet through row
-500. Bind every sketch dimension and feature size to an alias, as in the expression `kDB.length`.
-You may also use a chain of expressions that ends at an alias, such as a pad length bound to a
-VarSet entry that is bound to the sheet. You may give the sheet object any name. Give it the
-label `kDB`. A number typed into a sketch or pad is a second copy of the kDB value. That copy can
-drift.
-
-The origin of a link's document is its DH frame. The base is frame 0. The child link of
-`joints/j<n>.md` is frame n. A link document produces a finding if its stem is neither `base` nor
-the child of a joint page. In `cad/ar4.FCStd`, place each link as an object whose label is the
-link page's stem, such as `link-2`. It can be a top-level object or be nested in a Part or
-Assembly. The check uses its global placement. After `cad/ar4.FCStd` exists, every link document
-in `cad/` must appear in it.
-
-```bash
-docker/run.sh twin-sync                   # reads cad/ and kdb/
-docker/run.sh twin-sync cad --json        # a report your agent can read
-```
-
-| Rule | It reports |
-|---|---|
-| `sync.ref` | A cell in column A that names no kDB quantity, or a document with no `kDB` spreadsheet. |
-| `sync.value` | A value in column B that differs from the kDB value, after conversion to SI, by more than 1e-9 relative. |
-| `sync.free` | A sketch distance, radius, diameter or angle, or a Pad, Pocket, Revolution, Groove or primitive size, with no expression that reaches a `kDB` alias. |
-| `sync.export` | An STL whose volume differs from the recomputed part by more than 0.5%. Export again after the kDB changes. The STL must be in millimetres. |
-| `sync.frame` | A link whose placement in the assembly differs from its DH frame at q = 0 by more than 1e-6 m or 1e-6 rad, a link document missing from the assembly, or a link document with no DH frame. |
-| `sync.load` | A document FreeCAD cannot open or recompute, or `freecadcmd` missing. |
-| `sync.gui` | A document anywhere under `cad/`, `cad/gripper/` included, saved without the GUI (it has no `GuiDocument.xml`), or an assembly joint with no view provider or hidden. Run `twin-guisave`. |
-
-The exit status is 0 when there are no findings. It is 1 when there are findings. It is 2 when
-the tool could not run.
-## Engineering Assumptions and Model Simplifications
-
-The digital twin is intended for robotic simulation,
-reinforcement learning and pick-and-place tasks rather
-than manufacturing-ready mechanical reproduction.
-
-The following modeling assumptions are adopted:
-
-- Structural components use simplified parametric geometry.
-- Joint locations, axes and motion limits are based on
-  documented engineering quantities.
-- Bearings are represented by nominal mounting interfaces.
-- Individual fasteners, threads, wiring, cosmetic features,
-  fillets and minor machining details may be omitted.
-- Internal transmissions are represented through relevant
-  joint and actuator properties.
-- Provisional structural dimensions are identified separately
-  from manufacturer-specified engineering quantities.
-- Motor drawing measurements are distinguished from formally
-  grounded engineering quantities.
-- Gripper geometry prioritizes functional jaw travel,
-  contact surfaces and grasp performance.
-- CAD verification uses representative parametric tests,
-  dimensional checks and geometric validity checks.
-- Final functional verification uses Newton simulation
-  and the required course validation tools.
-
-These simplifications reduce modeling complexity while
-preserving the intended functional characteristics.
-
-Documented assumptions do not replace mandatory source
-grounding or course validation requirements.
-
-
-## Newton Digital Twin Validation
-
-The AR4 digital twin was constructed using Newton 1.7.0,
-Warp 1.18.0, our FreeCAD STL exports, and engineering
-parameters obtained from the kDB.
-
-Validation command:
-
-    docker/run.sh twin-check twin/build.py
-
-### Results
-
-| Parameter | Result |
-|---|---|
-| Validation findings | 0 |
-| Rigid bodies | 10 |
-| Joints | 10 |
-| Degrees of freedom | 8 |
-| kDB parameter reads | 73 |
-| DH kinematics | Full chain passed |
-| Gripper validation | Passed |
-| Gravity simulation | 1 second |
-| Open gripper cube drop | 196.445 mm |
-| Grasp penetration | 0.676 mm |
-| Grasp slip | 3.027 mm |
-| Simulated mass | 5.023 kg |
-
-The model uses simplified structural geometry and
-representative material densities. Separate motor,
-gearbox, bearing, and electronic component masses are
-not fully represented.
-
-The gripper uses nominal solid PETG density rather than
-an infill-adjusted density.
-
-The Newton physics validation passed, but nine CAD
-dimensional synchronization findings remain unresolved.
-
-Validation was performed on the CPU because an NVIDIA
-CUDA-compatible GPU was not available locally.
-
-## Final Engineering Validation Status
-
-The simplified digital twin was validated using the
-course-provided tools:
-
-| Validation | Result |
-|---|---|
-| okf-validate | 0 errors, 5 warnings |
-| okf-ground | 0 errors, 0 warnings |
+| Engineering agent automated tests | 181 passed, 1 warning |
+| okf-validate | PASS - 0 errors, 5 warnings |
+| okf-ground | PASS - 0 errors, 0 warnings |
+| CAD geometry and parametric tests | Representative tests completed; exceptions remain |
+| CAD assembly construction | Completed |
 | twin-guisave | Completed |
-| twin-check | 0 findings |
-| twin-sync | 9 unresolved findings |
+| twin-sync | FAIL - 9 findings |
+| twin-check | PASS - 0 findings |
+| DH kinematics validation | PASS |
+| Newton gravity and gripper tests | PASS |
+| Scripted physical pick | PASS |
+| CPU PPO smoke tests | PASS |
+| GPU PPO smoke tests | PASS |
+| Pick policy check_skill | PASS |
+| Place policy check_skill | PASS |
+| Eight-episode combined smoke test | Completed; no successful picks |
+| 512-episode combined practice evaluation | Completed; 0% combined success |
 
-The remaining twin-sync findings concern three dimensional
-constraints in Link 2 and six dimensional constraints in
-Link 6 that reference provisional design parameters rather
-than source-grounded kDB quantities.
+### CAD Synchronization Findings
 
-These findings remain unresolved due to incomplete
-engineering dimensional evidence. The existing geometry
-was retained to preserve the validated Newton simulation
-and reinforcement learning training configuration.
+The nine unresolved findings are:
 
-The project therefore passes the Newton functional
-validation but does not fully satisfy the CAD-to-kDB
-synchronization requirement.
+| Component | Unresolved dimensions |
+|---|---|
+| Link 2 | Width, half-width and plate thickness |
+| Link 6 | Hub radius, bore radius, hub length, flange width, flange thickness and bore depth |
 
+These findings were documented and deferred rather than
+resolved using unsupported engineering source values.
 
-## Reinforcement Learning and Skill Training
+The unresolved twin-sync findings prevent the project from
+satisfying the mandatory course validation requirements.
 
-The pick and place skills were trained using PPO from
-rsl_rl with the Newton digital twin in Google Colab
-on a Tesla T4 GPU.
+### Combined Pick-and-Place Evaluation
 
-The training pipeline includes randomized task resets,
-geometric predicates, reward functions, observation
-and action interfaces, and TorchScript policy export.
+A local practice executor was implemented to run the pick
+policy followed by the place policy without resetting the
+physical state between skills.
 
-The final curriculum-based pick and place training runs
-each used 1024 parallel environments and 100 iterations.
+The final evaluation used 512 episodes and practice seed 30000.
 
-The selected policies are:
-
-- skills/pick.pt: pick checkpoint at iteration 50.
-- skills/place.pt: place checkpoint at iteration 99.
-
-Both policies passed the course check_skill interface
-validation, accepting 37 observations and producing
-7 actions.
-
-A separate scripted physical pick test demonstrated
-successful cube grasping and lifting in Newton.
-
-## Final Practice Evaluation
-
-The combined evaluation used 512 randomized episodes
-with practice seed 30000, a five-second timeout per
-skill, and 25 consecutive successful control steps
-required for each skill.
-
-The executor transfers successful pick episodes
-directly to the place policy without resetting the
-physical simulation state.
-
-| Evaluation metric | Result |
+| Metric | Result |
 |---|---:|
-| Episodes evaluated | 512 |
+| Total episodes | 512 |
 | Successful picks | 5 |
 | Successful placements | 0 |
 | Pick success rate | 0.98% |
-| Conditional place success rate | 0.00% |
 | Combined success rate | 0.00% |
 | Pick timeouts | 507 |
 | Place timeouts | 5 |
+| Invalid simulation states | 0 |
 | Lost cubes | 0 |
-| Non-finite states | 0 |
 | Unfinished episodes | 0 |
 
-The evaluation results are available in:
+The simulation completed all episodes without detected
+invalid states or lost cubes. However, the learned policies
+did not achieve successful end-to-end manipulation.
 
-    results/chain_evaluation_512.json
+Results:
 
-The evaluation executor is available in:
+- [512-episode evaluation](results/chain_evaluation_512.json)
+- [Eight-episode smoke test](results/chain_smoke.json)
 
-    training/evaluate_chain.py
+These are local practice results, not official course
+grading results.
 
-## Evaluation Limitations
+## 7. Shortcuts and Simplifications
 
-The simulation and evaluation pipeline operated without
-non-finite states, but the trained policies did not
-complete the combined pick-and-place task successfully.
+The following shortcuts and simplifications were taken
+during project execution.
 
-The primary limitation was insufficient pick policy
-performance. Only five episodes reached the place
-policy, and none completed placement.
+### Engineering Knowledge Database
 
-Training was limited to shortened PPO runs rather than
-the full multi-seed training and checkpoint comparison
-recommended in the course pipeline guide.
+- Limited engineering extraction to selected quantities needed
+  for functional simulation.
+- Used OCR-assisted extraction for selected motor datasheets.
+- Used representative aluminum and PETG material properties.
+- Used inferred transmission configurations where complete
+  engineering specifications were unavailable.
+- Used idealized actuator torque, gripper force and speed
+  calculations.
+- Did not fully verify the J4 external transmission ratio.
+- Did not fully verify gripper gear engagement and guide
+  retention across the estimated jaw stroke.
+- Retained original and annotated third-party source documents
+  locally because redistribution permissions were not confirmed.
+- Retained some intermediate extraction records locally.
 
-The placement resting-speed predicate was corrected
-after training to use Newton's linear velocity
-components. The place policy was not retrained.
+### FreeCAD Modeling
 
-The local evaluator uses simplified geometric predicates
-and does not implement an independent state-log judge.
-Its results are not official course grading results.
+- Used simplified parametric geometry rather than detailed
+  manufacturing-ready components.
+- Used provisional structural dimensions where manufacturer
+  dimensions were unavailable.
+- Simplified motor housings, bearing interfaces and gripper
+  components.
+- Omitted detailed fasteners, threads, wiring, internal
+  transmissions and cosmetic features.
+- Used deterministic geometry revisions and consolidated
+  CAD construction scripts.
+- Performed representative rather than exhaustive parametric
+  and collision testing.
+- Retained some unsuccessful parametric test cases.
+- Used a simplified filled collision mesh for the gripper
+  housing where required.
+- Deferred nine unresolved CAD synchronization findings.
 
-Original manufacturer documents and annotated copies
-were retained locally. Third-party document redistribution
-permissions were not confirmed, limiting independent
-source verification from the repository alone.
+### Newton Physics Simulation
 
-## Final Project Conclusion
+- Used simplified component mass and inertia distributions.
+- Did not fully represent motor, gearbox, bearing and
+  electronic component masses.
+- Used solid PETG density without accounting for printed
+  infill.
+- Used idealized joint actuation and contact behavior.
+- Disabled robot self-collision during reinforcement learning.
+- Performed representative rather than exhaustive dynamic tests.
 
-The project implemented a source-informed engineering
-knowledge database, parametric FreeCAD assembly,
-Newton digital twin, PPO training pipeline, trained
-skill exports, and combined evaluation executor.
+### Reinforcement Learning
 
-The Newton digital twin passed functional validation,
-and both trained skills passed interface validation.
+- Used 1,024 parallel environments instead of the larger
+  recommended training configuration.
+- Shortened the final training runs to 100 iterations per skill.
+- Used single-seed training.
+- Used a limited near-cube pick curriculum.
+- Used approximate grasp alignment and reward functions.
+- Used limited discrete place reset configurations.
+- Used artificially prepared grasp states for place training.
+- Compared only a limited number of policy checkpoints.
+- Corrected the placement velocity predicate after training
+  without retraining the policy.
+- Deferred additional training despite low success rates.
 
-However, nine CAD synchronization findings remain
-unresolved, and the combined practice evaluation
-achieved a 0% success rate.
+### Evaluation
 
-The project therefore demonstrates implementation of
-the digital twin and reinforcement learning workflow,
-but does not fully satisfy the mandatory engineering
-validation and functional performance requirements.
+- Used approximate geometric success predicates.
+- Used simplified preliminary checkpoint screening.
+- Selected the place checkpoint using standalone performance
+  rather than combined pick-and-place performance.
+- Used a single final practice evaluation seed.
+- Used a local practice executor without an independent
+  state-log judge.
 
+## 8. Incomplete or Not Implemented Functionality
+
+The following functionality remains incomplete, was not
+implemented, or did not meet the project requirements:
+
+- Complete engineering source coverage.
+- Fully source-grounded CAD dimensions.
+- Complete CAD-to-kDB synchronization.
+- Independent source grounding from the submitted repository
+  without the locally retained documents.
+- Complete mechanical geometry and mass representation.
+- Complete internal gripper transmission modeling.
+- Exhaustive parametric, collision and dynamic testing.
+- Independent scripted physical placement testing.
+- Full progressive pick training curriculum.
+- Multi-seed PPO training and convergence testing.
+- Place training using actual successful pick handover states.
+- Place retraining after correction of the velocity predicate.
+- Comprehensive combined policy checkpoint optimization.
+- Exact course evaluation predicates and explicit initial
+  precondition verification.
+- Independent state-log evaluation judge.
+- Reliable learned picking and placement.
+- Successful end-to-end pick-and-place behavior.
+
+The official course grading evaluation was not performed.
+
+Some mechanical detail and exhaustive testing items are
+engineering fidelity limitations rather than separate
+mandatory course requirements.
+
+## 9. Future Work
+
+| Limitation | Required future work |
+|---|---|
+| Incomplete engineering data | Obtain additional manufacturer specifications and verify inferred parameters. |
+| CAD synchronization failure | Ground the remaining dimensions in Links 2 and 6 and repeat twin-sync until all findings are resolved. |
+| Mechanical model accuracy | Improve geometry, mass distribution, inertia and material representation where necessary. |
+| Limited engineering testing | Expand dimensional, parametric and collision testing across the operating range. |
+| Source reproducibility | Confirm redistribution permissions and provide the documents needed for independent grounding. |
+| Low pick success rate | Improve grasp rewards and use a progressive curriculum from simple grasps to randomized configurations. |
+| Placement limitations | Perform scripted placement testing and retrain with the corrected velocity predicate and actual pick handover states. |
+| Insufficient PPO training | Increase training iterations, use multiple seeds and compare checkpoints. |
+| Incomplete evaluation | Implement accurate success predicates, precondition checks and an independent state-log judge. |
+| Zero combined success | Repeat the 512-episode evaluation and select policies based on combined performance. |
+| Mandatory validation | Repeat all required engineering and skill validation checks before official grading. |
+
+Approximately 3-5 hours of reinforcement learning development
+and 10-16 hours of GPU training and evaluation are estimated
+for the recommended training improvements.
+
+Additional engineering investigation and CAD corrections
+would be required separately. These estimates are approximate
+and do not guarantee successful policy convergence.
+
+## 10. Conclusion
+
+The project demonstrates the engineering knowledge extraction,
+parametric CAD modeling, Newton physics simulation and
+reinforcement learning workflow.
+
+The Newton digital twin passed functional validation, and
+both trained policies passed interface validation.
+
+However, the nine unresolved CAD synchronization findings
+remain a mandatory grading blocker. The combined practice
+evaluation achieved a 0% success rate.
+
+The project therefore did not fully meet the course
+requirements.
+
+Future work should prioritize resolving the mandatory CAD
+synchronization findings and improving manipulation performance
+through corrected training conditions, progressive curriculum
+development and additional PPO training.
