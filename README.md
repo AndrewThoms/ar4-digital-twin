@@ -64,7 +64,7 @@ A coding agent was used to assist with code development and debugging. The codin
 separate from the Pydantic AI engineering agent developed
 for this project.
 
-## 3. Engineering Agent and File-Based Knowledge Database
+## 3. Engineering Agent and Knowledge Database
 
 A Pydantic AI agent was developed to extract engineering
 quantities from manufacturer manuals, motor datasheets,
