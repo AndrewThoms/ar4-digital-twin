@@ -172,7 +172,7 @@ The digital twin was tested for:
 
 The twin-check validation passed with zero findings.
 
-### Physical Grasping Demonstration
+### Grasping Verification
 
 A scripted physical manipulation test demonstrated that
 the robot could approach, grasp and lift a 25 mm cube.
