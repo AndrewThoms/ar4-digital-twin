@@ -305,56 +305,72 @@ Evaluation files:
 
 ### Engineering and CAD
 
-- Used selected engineering sources, OCR-assisted extraction,
-  representative material properties, inferred transmission
-  parameters and idealized actuator calculations.
-- Used simplified CAD geometry, provisional dimensions,
-  deterministic geometry revisions and representative testing.
-- Simplified internal components, gripper geometry and collision
-  meshes. Some transmission details remain unverified.
-- Nine CAD synchronization findings remain in Links 2 and 6.
-  These must be resolved to satisfy mandatory course validation.
-- Original source documents and intermediate extraction records
-  were retained locally, limiting independent reproducibility.
+**Shortcuts taken:**
+- Used limited engineering references and estimated missing specifications.
+- Simplified robot parts, internal components and gripper designs.
+- Used approximate dimensions and limited testing.
 
-Future work: Expand engineering source coverage, resolve CAD
-synchronization findings, improve mechanical detail and complete
-additional dimensional and collision testing. Confirm source
-document redistribution permissions.
+**Incomplete work:**
+- Nine CAD inconsistencies in Links 2 and 6 remain unresolved,
+  preventing completion of mandatory course requirements.
+- Some mechanical details were not verified.
+- Supporting documents were stored locally, making independent
+  verification difficult.
+
+**Future work:** Correct the CAD inconsistencies, improve model
+accuracy, verify mechanical details and complete additional testing.
 
 ### Physics Simulation
 
-- Simplified mass, inertia, actuator and contact models.
-- Simulated robot mass is 5.02 kg compared with the manufacturer
-  specification of 12.25 kg.
-- Used solid PETG density without accounting for printed infill.
-- Disabled robot self-collision during training.
-- Performed representative dynamic testing without an independent
-  scripted placement test.
+**Shortcuts taken:**
+- Simplified how the robot's weight, movement and physical
+  interactions were represented.
+- Used a simulated robot weight of 5.02 kg instead of the
+  manufacturer's specified 12.25 kg.
+- Disabled checks that prevent robot parts from colliding with
+  each other during training.
 
-Future work: Improve mass and inertia accuracy, material
-representation, collision constraints and physical manipulation
-testing.
+**Incomplete work:**
+- Accurate robot weight and weight distribution were not implemented.
+- Material properties and physical interactions were not fully
+  represented.
+- An independent placement test was not completed.
+
+**Future work:** Improve physical accuracy, enable collision checks
+and complete manipulation testing.
 
 ### Reinforcement Learning and Evaluation
 
-- Used reduced training environments, shortened training runs,
-  single-seed experiments and a limited pick curriculum.
-- Used approximate rewards, prepared place reset states and
-  limited checkpoint screening.
-- Selected the place checkpoint using standalone performance.
-- Corrected the placement velocity predicate after training
-  without retraining. Earlier placement results are therefore
-  provisional.
-- Used approximate evaluation predicates, incomplete precondition
-  checks and a single practice seed without an independent
-  state-log judge.
-- Reliable learned manipulation and successful end-to-end
-  pick-and-place behavior remain incomplete.
+**Shortcuts taken:**
+- Reduced training time, training environments and the number
+  of experiments.
+- Simplified the learning rewards and success criteria.
+- Used prepared starting positions for placement rather than
+  training directly from completed picks.
+- Limited the testing and comparison of trained models.
 
-Future work: Improve rewards, expand curriculum training, train
-with multiple seeds, retrain placement using corrected conditions
-and actual pick handover states, and improve the evaluation judge.
+**Incomplete work:**
+- Placement training was not repeated after correcting the
+  success criteria.
+- Comprehensive training and independent performance verification
+  were not completed.
+- Reliable picking and placement were not achieved.
+- Successful end-to-end pick-and-place functionality was not
+  demonstrated.
+
+**Future work:** Expand training, improve learning and success
+criteria, retrain placement using actual pick results and complete
+independent testing.
+
+### Overall Limitation
+
+Shortcuts were taken to reduce development time and computing
+requirements. While these allowed progress across the project,
+several required features were either simplified, not fully
+implemented or not adequately tested.
+
+The project demonstrates partial functionality rather than a
+fully validated and reliable robotic pick-and-place system.
 
 ## 9. Conclusion
 
