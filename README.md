@@ -322,13 +322,12 @@ Priority was placed on demonstrating functionality.  In order to meet the projec
 **Simplications**
 - Simplified how the robot's weight, movement and physical
   interactions were represented.
-- Used a simulated robot weight of 5.02 kg instead of the
-  manufacturer's specified 12.25 kg.
+- Used a simulated robot weight of 5.0 kg instead of the
+  manufacturer's specified 12.3 kg.
 
 **Incomplete Implementation**
-- Accurate robot weight and weight distribution were not implemented.
-- Material properties and physical interactions were not fully
-  represented.
+- Accuracy of robot weight and weight distribution need to be improved.
+- Material properties and physical interactions need to be represented accurately.
 
 ### Reinforcement Learning and Evaluation
 
@@ -338,7 +337,6 @@ Priority was placed on demonstrating functionality.  In order to meet the projec
 - Simplified the learning rewards and success criteria.
 - Used prepared starting positions for placement rather than
   training directly from completed picks.
-- Limited the testing and comparison of trained models.
 
 **Incomplete Implementation**
 - Placement training was not repeated after correcting the
