@@ -32,7 +32,7 @@ physics simulation, task planning and trained robotic skills.
 
 [Original Project Instructions](Project_Instructions_README.md)
 
-## 2. Repository Structure
+## 2. Folder Structure in Github repo
 
 | Folder | Purpose and project contribution |
 |---|---|
