@@ -365,13 +365,6 @@ Future work: Improve rewards, expand curriculum training, train
 with multiple seeds, retrain placement using corrected conditions
 and actual pick handover states, and improve the evaluation judge.
 
-An estimated 3-5 hours of additional reinforcement learning
-development and 10-16 hours of GPU training and evaluation
-would support these improvements. Engineering corrections
-would require additional time.
-
-Official course grading was not performed.
-
 ## 9. Conclusion
 
 The project established an integrated engineering and
