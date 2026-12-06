@@ -1,0 +1,6 @@
+quantity,value,unit,repository,commit,file,line,source_text
+closed_command_angle,0,deg,https://github.com/ycheng517/ar4_ros_driver,4b88db1c924515f7ce343105d46a637ecf2d7659,annin_ar4_driver/config/gripper_driver.yaml,5,closed_servo_angle: 0
+open_command_angle,35,deg,https://github.com/ycheng517/ar4_ros_driver,4b88db1c924515f7ce343105d46a637ecf2d7659,annin_ar4_driver/config/gripper_driver.yaml,6,open_servo_angle: 35
+arduino_pulse_min,544,us,https://github.com/arduino-libraries/Servo,440b319ec11ea2664df8ce201c271c935de28a2d,src/Servo.h,90,#define MIN_PULSE_WIDTH       544     // the shortest pulse sent to a servo
+arduino_pulse_max,2400,us,https://github.com/arduino-libraries/Servo,440b319ec11ea2664df8ce201c271c935de28a2d,src/Servo.h,91,#define MAX_PULSE_WIDTH      2400     // the longest pulse sent to a servo
+driver_jaw_travel,0.014,m,https://github.com/ycheng517/ar4_ros_driver,4b88db1c924515f7ce343105d46a637ecf2d7659,annin_ar4_description/urdf/ar_gripper_macro.xacro,80,"<limit lower=""0"" upper=""0.014"" effort=""-1"" velocity=""1.0""/>"

@@ -1,0 +1,7 @@
+joint,value,unit,parameter,repository,commit,file,line,array_index
+J1,60.0,deg/s,JOINT_MAX_SPEED,https://github.com/aegean-ai/ar4_ros_driver,cd7868a0571fc2e2b8575214ec5058974b24049c,annin_ar4_firmware/AR4_teensy/AR4_teensy.ino,152,0
+J2,60.0,deg/s,JOINT_MAX_SPEED,https://github.com/aegean-ai/ar4_ros_driver,cd7868a0571fc2e2b8575214ec5058974b24049c,annin_ar4_firmware/AR4_teensy/AR4_teensy.ino,152,1
+J3,60.0,deg/s,JOINT_MAX_SPEED,https://github.com/aegean-ai/ar4_ros_driver,cd7868a0571fc2e2b8575214ec5058974b24049c,annin_ar4_firmware/AR4_teensy/AR4_teensy.ino,152,2
+J4,60.0,deg/s,JOINT_MAX_SPEED,https://github.com/aegean-ai/ar4_ros_driver,cd7868a0571fc2e2b8575214ec5058974b24049c,annin_ar4_firmware/AR4_teensy/AR4_teensy.ino,152,3
+J5,60.0,deg/s,JOINT_MAX_SPEED,https://github.com/aegean-ai/ar4_ros_driver,cd7868a0571fc2e2b8575214ec5058974b24049c,annin_ar4_firmware/AR4_teensy/AR4_teensy.ino,152,4
+J6,60.0,deg/s,JOINT_MAX_SPEED,https://github.com/aegean-ai/ar4_ros_driver,cd7868a0571fc2e2b8575214ec5058974b24049c,annin_ar4_firmware/AR4_teensy/AR4_teensy.ino,152,5

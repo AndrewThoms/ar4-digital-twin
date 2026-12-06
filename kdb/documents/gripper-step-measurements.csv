@@ -1,0 +1,25 @@
+component,quantity,value,unit,source_file,method
+AR4_SG1_base,size_x,60.0,mm,AR4_SG1_base.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_base,size_y,37.8,mm,AR4_SG1_base.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_base,size_z,26.4,mm,AR4_SG1_base.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_base,volume,19960.740814,mm^3,AR4_SG1_base.STEP,FreeCAD Shape.Volume
+AR4_SG1_carriage,size_x,72.0,mm,AR4_SG1_carriage.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_carriage,size_y,43.547321,mm,AR4_SG1_carriage.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_carriage,size_z,20.35,mm,AR4_SG1_carriage.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_carriage,volume,23628.822425,mm^3,AR4_SG1_carriage.STEP,FreeCAD Shape.Volume
+AR4_SG1_center_bar,size_x,72.0,mm,AR4_SG1_center_bar.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_center_bar,size_y,12.0,mm,AR4_SG1_center_bar.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_center_bar,size_z,8.017896,mm,AR4_SG1_center_bar.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_center_bar,volume,3645.867123,mm^3,AR4_SG1_center_bar.STEP,FreeCAD Shape.Volume
+AR4_SG1_gear,size_x,6.0,mm,AR4_SG1_gear.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_gear,size_y,21.082,mm,AR4_SG1_gear.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_gear,size_z,20.95916,mm,AR4_SG1_gear.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_gear,volume,1669.074371,mm^3,AR4_SG1_gear.STEP,FreeCAD Shape.Volume
+AR4_SG1_jaw1,size_x,30.861,mm,AR4_SG1_jaw1.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_jaw1,size_y,34.3,mm,AR4_SG1_jaw1.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_jaw1,size_z,31.35,mm,AR4_SG1_jaw1.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_jaw1,volume,6547.489727,mm^3,AR4_SG1_jaw1.STEP,FreeCAD Shape.Volume
+AR4_SG1_jaw2,size_x,30.861,mm,AR4_SG1_jaw2.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_jaw2,size_y,31.5,mm,AR4_SG1_jaw2.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_jaw2,size_z,31.35,mm,AR4_SG1_jaw2.STEP,FreeCAD Shape.BoundBox
+AR4_SG1_jaw2,volume,6513.986716,mm^3,AR4_SG1_jaw2.STEP,FreeCAD Shape.Volume

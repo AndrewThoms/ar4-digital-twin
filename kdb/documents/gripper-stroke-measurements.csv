@@ -1,0 +1,5 @@
+quantity,value,unit,method,source
+closed_position,0,mm,STEP solid intersection test,AR4-Servo-Gripper-CAD.zip
+maximum_tested_clear_travel,14.5,mm,STEP solid intersection test,AR4-Servo-Gripper-CAD.zip
+first_interference_position,15,mm,STEP solid intersection test,AR4-Servo-Gripper-CAD.zip
+test_increment,0.5,mm,STEP solid intersection test,AR4-Servo-Gripper-CAD.zip
