@@ -1,6 +1,7 @@
 """Randomized initial conditions for pick training."""
 
 import numpy as np
+import os
 
 from twin_tools import task
 
@@ -29,6 +30,38 @@ class PickResetSampler:
 
         self.home = result["q"]
 
+        self.curriculum = (
+            os.getenv("AR4_PICK_CURRICULUM", "0") == "1"
+        )
+
+        if self.curriculum:
+
+            self.bank = []
+
+            for x in [0.25, 0.30, 0.35]:
+                for y in [-0.15, 0.0, 0.15]:
+                    for yaw in [np.pi / 2, np.pi]:
+
+                        result = self.ik.solve(
+                            [x, y, task.TABLE_Z + 0.035],
+                            downward_rotation(yaw)
+                        )
+
+                        if result["success"]:
+                            self.bank.append(
+                                (result["q"], x, y, yaw)
+                            )
+
+            if not self.bank:
+                raise RuntimeError(
+                    "No valid curriculum poses"
+                )
+
+            print(
+                f"Pick curriculum: {len(self.bank)} poses",
+                flush=True
+            )
+
     def sample(self, n):
 
         arm = self.home + self.rng.uniform(
@@ -44,6 +77,34 @@ class PickResetSampler:
         cube, box = task.sample_placements(
             self.rng, n
         )
+
+        if self.curriculum:
+
+            ids = self.rng.integers(
+                0, len(self.bank), size=n
+            )
+
+            for i, idx in enumerate(ids):
+
+                q, x, y, yaw = self.bank[idx]
+
+                arm[i] = q + self.rng.uniform(
+                    -0.005, 0.005, size=6
+                )
+
+                cube[i] = [x, y, yaw]
+
+            arm = np.clip(
+                arm,
+                self.ik.lower,
+                self.ik.upper
+            )
+
+            box[:, 1] = np.where(
+                cube[:, 1] > 0,
+                -np.abs(box[:, 1]),
+                np.abs(box[:, 1])
+            )
 
         cube_pose = np.zeros(
             (n, 7), dtype=np.float32
