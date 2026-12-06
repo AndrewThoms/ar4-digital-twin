@@ -179,9 +179,9 @@ the robot could approach, grasp and lift a 25 mm cube.
 
 | Measurement | Result |
 |---|---:|
-| Maximum cube center height | 90.16 mm |
-| Final cube center height | 82.30 mm |
-| Continuous holding duration | 1.52 seconds |
+| Maximum cube center height | 90 mm |
+| Final cube center height | 82 mm |
+| Continuous holding duration | 1.5 seconds |
 
 This test demonstrated the functional physical grasping and
 lifting in the tested configuration.
