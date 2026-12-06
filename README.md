@@ -223,7 +223,7 @@ Training began with the cube already held by the gripper. Rewards encouraged acc
 
 ### Final Training Configuration
 
-The training configuration was selected based on testing, available computing resources and project time constraints. Several simulation sizes were evaluated using Google Colab, with 1,024 simultaneous simulations selected to provide a balance between speed and computing requirements.
+The training configuration was selected based on testing, available computing resources and project time constraints. Several simulation sizes were evaluated using Google Colab, with 1024 simultaneous simulations selected to provide a balance between speed and computing requirements.
 
 Earlier training experiments were used to identify areas for improvement, including adjustments to the reward system and robot starting positions. The final training runs were limited to 100 iterations per skill to demonstrate the complete training, model export and evaluation process.
 
@@ -231,7 +231,7 @@ Approximately 4.9 million training steps were completed during the final trainin
 
 | Parameter | Pick | Place |
 |---|---:|---:|
-| Simultaneous simulations | 1,024 | 1,024 |
+| Simultaneous simulations | 1024 | 1024 |
 | Training iterations | 100 | 100 |
 | Independent training runs | 1 | 1 |
 | Simulation steps | 2,457,600 | 2,457,600 |
