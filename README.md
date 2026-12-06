@@ -97,8 +97,9 @@ Testing and validation was performed to verify the functionality, structure, cal
 | okf-validate | 0 errors, 5 warnings |
 | okf-ground | 0 errors, 0 warnings |
 
-Source grounding was validated locally using the available
-engineering source documents.
+All three validation processes completed without errors. The remaining warnings were non-blocking.
+
+Source references were validated using the available manufacturer manuals, technical drawings, motor datasheets and spreadsheets. This provides traceability between the source documents, knowledge database and parameters used to construct the digital twin.
 
 ## 4. FreeCAD Mechanical Modeling
 
