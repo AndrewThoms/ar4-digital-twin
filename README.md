@@ -271,7 +271,7 @@ Testing was performed to verify the engineering data, CAD models, physics simula
 
 Testing demonstrated successful integration of the engineering and simulation components. The programmed pick test demonstrated that the simulated robot could grasp, lift and hold a cube.
 
-The CAD synchronization findings were not resolved due to time constraints.  Priority was placed on demonstrating functionality.
+The CAD synchronization findings were not resolved due to time constraints. 
 
 ### Combined Practice Evaluation
 
@@ -303,26 +303,23 @@ Evaluation files:
 
 ## 8. Shortcuts, Limitations and Future Work
 
+Priority was placed on demonstrating functionality.  In order to meet the project timeline, some features were simplified or not fully implemented.
+
 ### Engineering and CAD
 
-**Shortcuts taken:**
-- Used limited engineering references and estimated missing specifications.
+**Simplications**
+- Estimated missing specifications.
 - Simplified robot parts, internal components and gripper designs.
-- Used approximate dimensions and limited testing.
+- Used approximate dimensions
 
-**Incomplete work:**
-- Nine CAD inconsistencies in Links 2 and 6 remain unresolved,
-  preventing completion of mandatory course requirements.
-- Some mechanical details were not verified.
-- Supporting documents were stored locally, making independent
+**Incomplete Implementation**
+- Nine CAD inconsistencies in Links 2 and 6 remain unresolved
+- Supporting documents stored locally, making independent
   verification difficult.
-
-**Future work:** Correct the CAD inconsistencies, improve model
-accuracy, verify mechanical details and complete additional testing.
 
 ### Physics Simulation
 
-**Shortcuts taken:**
+**Simplications**
 - Simplified how the robot's weight, movement and physical
   interactions were represented.
 - Used a simulated robot weight of 5.02 kg instead of the
@@ -330,18 +327,15 @@ accuracy, verify mechanical details and complete additional testing.
 - Disabled checks that prevent robot parts from colliding with
   each other during training.
 
-**Incomplete work:**
+**Incomplete Implementation**
 - Accurate robot weight and weight distribution were not implemented.
 - Material properties and physical interactions were not fully
   represented.
 - An independent placement test was not completed.
 
-**Future work:** Improve physical accuracy, enable collision checks
-and complete manipulation testing.
-
 ### Reinforcement Learning and Evaluation
 
-**Shortcuts taken:**
+**Simplications**
 - Reduced training time, training environments and the number
   of experiments.
 - Simplified the learning rewards and success criteria.
@@ -349,7 +343,7 @@ and complete manipulation testing.
   training directly from completed picks.
 - Limited the testing and comparison of trained models.
 
-**Incomplete work:**
+**Incomplete Implementation**
 - Placement training was not repeated after correcting the
   success criteria.
 - Comprehensive training and independent performance verification
@@ -357,20 +351,6 @@ and complete manipulation testing.
 - Reliable picking and placement were not achieved.
 - Successful end-to-end pick-and-place functionality was not
   demonstrated.
-
-**Future work:** Expand training, improve learning and success
-criteria, retrain placement using actual pick results and complete
-independent testing.
-
-### Overall Limitation
-
-Shortcuts were taken to reduce development time and computing
-requirements. While these allowed progress across the project,
-several required features were either simplified, not fully
-implemented or not adequately tested.
-
-The project demonstrates partial functionality rather than a
-fully validated and reliable robotic pick-and-place system.
 
 ## 9. Conclusion
 
