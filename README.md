@@ -89,6 +89,8 @@ Engineering quantities were organized into a file-based knowledge database using
 
 ### Validation
 
+Testing and validation was performed to verify the functionality, structure, calculations and source references.
+
 | Test | Result |
 |---|---|
 | Agent automated tests | 181 passed, 1 warning |
