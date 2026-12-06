@@ -1,4 +1,4 @@
-# AR4 Digital Twin — Project Report
+# AR4 Digital Twin — Project Report - Andrew Thoms
 
 ## 1. Project Overview and Accomplishments
 
