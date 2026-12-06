@@ -75,6 +75,8 @@ engineering calculations and FreeCAD construction through MCP (Model Context Pro
 
 ### Engineering Quantities
 
+Engineering quantities were organized into a file-based knowledge database using markdown and YAML, with source references and derived engineering formulas.
+
 The knowledge database includes:
 
 - Joint position and velocity limits.
@@ -84,8 +86,6 @@ The knowledge database includes:
 - Aluminum and PETG material properties.
 - Gripper dimensions and stroke.
 - Gripper force and speed calculations.
-
-Engineering quantities were organized into a file-based knowledge database using markdown and YAML, with source references and derived engineering formulas.
 
 ### Validation
 
