@@ -36,17 +36,17 @@ physics simulations, and task planning and training.
 | cad/ | Parametric FreeCAD components, robot assembly and STL exports |
 | docker/ | Containerized development environment |
 | docs/ | Course reference documentation |
-| kdb/ | Engineering knowledge database and source provenance |
-| planning/ | PDDL pick-and-place task definitions |
+| kdb/ | Engineering knowledge database and source documentation |
+| planning/ | PDDL (Planning Domain Definition Language) pick-and-place task definitions |
 | results/ | Practice evaluation results |
 | skills/ | Trained TorchScript policies |
 | src/ | Course-provided validation tools |
 | starter/ | Course starter implementation |
 | tests/ | Automated software tests |
-| training/ | Simulation, PPO training, policy export and evaluation |
+| training/ | Simulation, PPO (Proximal Policy Optimization) training, policy export and evaluation |
 | twin/ | Newton digital twin implementation |
 
-### Documentation
+### Links to Documentation
 
 - [Project Instructions](Project_Instructions_README.md)
 - [Engineering Agent](agent/README.md)
@@ -55,40 +55,37 @@ physics simulations, and task planning and training.
 
 ### Development Environment
 
-Development was performed using Windows, WSL Ubuntu, VS Code,
+Development was performed using WSL Ubuntu, VS Code,
 Docker and GitHub.
 
-Reinforcement learning was performed in Google Colab using
-a Tesla T4 GPU.
+Reinforcement learning was performed in Google Colab.
 
 A coding agent was used to assist with code development and debugging. The coding agent was
 separate from the Pydantic AI engineering agent developed
 for this project.
 
-## 3. Engineering Agent and Knowledge Database
+## 3. Engineering Agent and File-Based Knowledge Database
 
 A Pydantic AI agent was developed to extract engineering
 quantities from manufacturer manuals, motor datasheets,
 spreadsheets and firmware sources.
 
-The agent integrates document extraction, source provenance,
-engineering calculations and FreeCAD construction through MCP.
+The agent integrates document extraction, source documentation,
+engineering calculations and FreeCAD construction through MCP (Model Context Protocol).
 
 ### Engineering Quantities
 
 The knowledge database includes:
 
 - Joint position and velocity limits.
-- Denavit-Hartenberg (DH) kinematic parameters.
+- Denavit Hartenberg (DH) kinematic parameters.
 - Motor torque and gearbox specifications.
-- Transmission ratios and joint effort limits.
+- Transmission ratios and joint effort (torque/force) limits.
 - Aluminum and PETG material properties.
-- Gripper dimensions and jaw stroke.
+- Gripper dimensions and stroke.
 - Gripper force and speed calculations.
 
-Engineering quantities were organized into structured
-knowledge database pages with source references and
-derived engineering formulas.
+Engineering quantities were organized into a file-based knowledge database using markdown and YAML, with source references and derived engineering formulas.
 
 ### Validation
 
