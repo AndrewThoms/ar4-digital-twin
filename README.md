@@ -6,9 +6,9 @@ This project developed an integrated AR4 robotic digital twin
 using engineering source documents, Pydantic AI, FreeCAD,
 Newton physics simulation and reinforcement learning.
 
-The project established an engineering workflow connecting
-manufacturer specifications to parametric CAD models,
-physics simulation, task planning and trained robotic skills.
+The project established a workflow connecting
+manufacturer specifications to CAD models,
+physics simulations, and task planning and training.
 
 ### Major Accomplishments
 
@@ -26,11 +26,11 @@ physics simulation, task planning and trained robotic skills.
 - Exported 2 robotic skill policies and passed interface validation for both policies.
 - Implemented and executed a 512-episode combined practice evaluation.
 
-[Original Project Instructions](Project_Instructions_README.md)
+[Link to original README file with project instructions](Project_Instructions_README.md)
 
 ## 2. Folder Structure in Github repo
 
-| Folder | Purpose and project contribution |
+| Folder | Function within project |
 |---|---|
 | agent/ | Engineering extraction agent, CAD generation and verification scripts |
 | cad/ | Parametric FreeCAD components, robot assembly and STL exports |
