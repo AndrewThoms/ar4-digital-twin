@@ -203,7 +203,7 @@ The training process includes:
 - Varying object positions and orientations.
 - Establishing robot starting positions.
 - Providing 37 inputs describing the robot and its surroundings.
-- Providing seven control outputs for the robot joints and gripper.
+- Providing 7 control outputs for the robot joints and gripper.
 - Rewarding the robot for progress toward successful task completion.
 - Running multiple simulations simultaneously to accelerate training.
 - Saving trained models at different stages of training.
@@ -240,12 +240,10 @@ Approximately 4.9 million training steps were completed during the final trainin
 
 The selected trained models were exported as TorchScript files for use in the robot simulation:
 
-- [Pick policy](skills/pick.pt)
-- [Place policy](skills/place.pt)
+- [link to Pick policy](skills/pick.pt)
+- [link Place policy](skills/place.pt)
 
-Both models passed `check_skill` validation, confirming that they accept the required inputs and produce valid control outputs.
-
-This validation confirms model compatibility with the required software interface, rather than successful completion of the pick-and-place task.
+Both models passed check_skill validation. This confirms that they accept the required inputs and produce valid control outputs and the model compatibility with the required software.
 
 ## 7. Testing and Evaluation Results
 
