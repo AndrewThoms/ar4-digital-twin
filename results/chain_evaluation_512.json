@@ -1,0 +1,21 @@
+{
+  "evaluation": "local_practice",
+  "seed": 30000,
+  "episodes": 512,
+  "pick_policy": "pick.pt",
+  "place_policy": "place.pt",
+  "successful_picks": 5,
+  "successful_placements": 0,
+  "pick_success_rate": 0.009765625,
+  "conditional_place_success_rate": 0.0,
+  "combined_success_rate": 0.0,
+  "failures": {
+    "pick_timeout": 507,
+    "cube_lost_in_pick": 0,
+    "invalid_pick_state": 0,
+    "place_timeout": 5,
+    "cube_lost_in_place": 0,
+    "invalid_place_state": 0
+  },
+  "unfinished": 0
+}
