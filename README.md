@@ -65,8 +65,7 @@ Docker and GitHub.
 Reinforcement learning was performed in Google Colab using
 a Tesla T4 GPU.
 
-An AI coding agent was used to assist with code development,
-debugging, testing and documentation. The coding agent was
+A coding agent was used to assist with code development and debugging. The coding agent was
 separate from the Pydantic AI engineering agent developed
 for this project.
 
