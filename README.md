@@ -223,17 +223,18 @@ Training began with the cube already held by the gripper. Rewards encouraged acc
 
 ### Final Training Configuration
 
+The training configuration was selected based on testing, available computing resources and project time constraints. Several simulation sizes were evaluated using Google Colab, with 1,024 simultaneous simulations selected to provide a balance between speed and computing requirements.
+
+Earlier training experiments were used to identify areas for improvement, including adjustments to the reward system and robot starting positions. The final training runs were limited to 100 iterations per skill to demonstrate the complete training, model export and evaluation process.
+
+Approximately 4.9 million training steps were completed during the final training runs. Although the training process was successfully implemented, additional training and refinement are needed to improve the pick-and-place performance.
+
 | Parameter | Pick | Place |
 |---|---:|---:|
 | Simultaneous simulations | 1,024 | 1,024 |
 | Training iterations | 100 | 100 |
 | Independent training runs | 1 | 1 |
 | Simulation steps | 2,457,600 | 2,457,600 |
-| GPU training time | Approximately 32 min | Approximately 31 min |
-
-The final training runs completed approximately 4.92 million simulation steps, in addition to earlier pick training experiments.
-
-Initial training functionality was successfully tested using both CPU and GPU hardware.
 
 ### Trained Model Export
 
