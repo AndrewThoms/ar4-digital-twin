@@ -308,9 +308,8 @@ Priority was placed on demonstrating functionality.  In order to meet the projec
 ### Engineering and CAD
 
 **Simplications**
-- Estimated missing specifications.
-- Simplified robot parts, internal components and gripper designs.
-- Used approximate dimensions
+- Estimated some specifications that were missing.
+- Simplified robot parts, internal components and gripper designs and used approximate dimensions.
 
 **Incomplete Implementation**
 - Nine CAD inconsistencies in Links 2 and 6 remain unresolved
