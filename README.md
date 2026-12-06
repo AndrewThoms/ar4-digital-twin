@@ -294,14 +294,12 @@ Following a successful pick, the robot continued directly to the placement task 
 
 All 512 attempts completed without detected simulation errors or lost cubes. Five attempts successfully progressed from picking to placement.
 
-The evaluation demonstrated that the simulation, trained models and task sequence operated together. Additional training and reward improvements are required to achieve reliable pick-and-place performance.
+The evaluation demonstrated that the simulation, trained models and task sequence worked together. Additional training and reward improvements are required to improve pick-and-place performance.
 
 Evaluation files:
 
-- [512-episode evaluation](results/chain_evaluation_512.json)
-- [Eight-episode preliminary test](results/chain_smoke.json)
-
-These results represent local practice testing using simplified success criteria, not official course grading.
+- [link to 512-episode evaluation](results/chain_evaluation_512.json)
+- [link to Eight-episode preliminary test](results/chain_smoke.json)
 
 ## 8. Shortcuts, Limitations and Future Work
 
