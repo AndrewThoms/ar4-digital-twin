@@ -65,6 +65,11 @@ Docker and GitHub.
 Reinforcement learning was performed in Google Colab using
 a Tesla T4 GPU.
 
+An AI coding agent was used to assist with code development,
+debugging, testing and documentation. The coding agent was
+separate from the Pydantic AI engineering agent developed
+for this project.
+
 ## 3. Engineering Agent and Knowledge Database
 
 A Pydantic AI agent was developed to extract engineering
@@ -312,73 +317,65 @@ not official course grading.
 
 ## 8. Shortcuts, Limitations and Future Work
 
-The following sections consolidate the shortcuts,
-engineering assumptions and incomplete functionality
-encountered during project development.
-
 ### Engineering and CAD
 
-| Shortcut or limitation | Future work |
-|---|---|
-| Selected engineering quantities rather than exhaustive document extraction; OCR-assisted extraction for some datasheets | Expand and verify source coverage. |
-| Representative aluminum and PETG properties, inferred transmissions and idealized actuator calculations | Verify actual materials, transmission ratios and mechanical losses. |
-| J4 external transmission ratio and gripper gear engagement and guide retention not fully verified | Complete transmission and gripper engineering verification. |
-| Simplified parametric geometry, provisional dimensions and deterministic CAD revisions | Improve source-grounded geometry and parameterization. |
-| Simplified housings, bearing interfaces and gripper components; omitted detailed fasteners, threads, wiring and internal transmissions | Add mechanical detail where needed for simulation fidelity. |
-| Representative parametric and collision tests, including unsuccessful parameter changes | Expand testing and correct remaining parameter dependencies. |
-| Simplified filled gripper collision mesh | Improve collision geometry representation. |
-| Nine unresolved CAD synchronization findings | Ground the remaining dimensions and repeat twin-sync. |
-| Original and annotated source documents and some intermediate extraction records retained locally | Confirm redistribution permissions and improve independent reproducibility. |
+- Used selected engineering sources, OCR-assisted extraction,
+  representative material properties, inferred transmission
+  parameters and idealized actuator calculations.
+- Used simplified CAD geometry, provisional dimensions,
+  deterministic geometry revisions and representative testing.
+- Simplified internal components, gripper geometry and collision
+  meshes. Some transmission details remain unverified.
+- Nine CAD synchronization findings remain in Links 2 and 6.
+  These must be resolved to satisfy mandatory course validation.
+- Original source documents and intermediate extraction records
+  were retained locally, limiting independent reproducibility.
 
-The nine twin-sync findings concern Link 2 width,
-half-width and plate thickness, and Link 6 hub radius,
-bore radius, hub length, flange width, flange thickness
-and bore depth.
-
-Resolving these findings is required to satisfy the
-mandatory course validation requirements.
+Future work: Expand engineering source coverage, resolve CAD
+synchronization findings, improve mechanical detail and complete
+additional dimensional and collision testing. Confirm source
+document redistribution permissions.
 
 ### Physics Simulation
 
-| Shortcut or limitation | Future work |
-|---|---|
-| Simplified geometry and mass distribution; internal component masses not fully represented | Improve mass and inertia representation. |
-| Simulated mass of 5.02 kg versus manufacturer specification of 12.25 kg | Include missing motor, gearbox, bearing and structural masses. |
-| Solid PETG density without printed infill correction | Apply appropriate effective material density. |
-| Idealized actuation and contact behavior | Refine actuator and contact models. |
-| Robot self-collision disabled during training | Introduce appropriate self-collision constraints. |
-| Representative dynamic testing; no independent scripted placement test | Expand physical manipulation testing. |
+- Simplified mass, inertia, actuator and contact models.
+- Simulated robot mass is 5.02 kg compared with the manufacturer
+  specification of 12.25 kg.
+- Used solid PETG density without accounting for printed infill.
+- Disabled robot self-collision during training.
+- Performed representative dynamic testing without an independent
+  scripted placement test.
+
+Future work: Improve mass and inertia accuracy, material
+representation, collision constraints and physical manipulation
+testing.
 
 ### Reinforcement Learning and Evaluation
 
-| Shortcut or limitation | Future work |
-|---|---|
-| Reduced environment count, shortened training and single-seed experiments | Increase training iterations and use multiple seeds. |
-| Limited near-cube curriculum and approximate grasp rewards | Develop progressive curriculum training and improve grasp rewards. |
-| Limited discrete and artificially prepared place reset states | Train using a wider range of actual successful pick handover states. |
-| Limited checkpoint screening and standalone place checkpoint selection | Compare more checkpoints using combined performance. |
-| Placement velocity predicate corrected after training without retraining | Retrain and reevaluate using the corrected predicate. |
-| Approximate success predicates and incomplete initial precondition checks | Align the evaluator with course requirements. |
-| Single practice evaluation seed and no independent state-log judge | Implement independent judging and broader evaluation. |
-| Reliable learned manipulation not achieved | Continue training and repeat the combined evaluation. |
+- Used reduced training environments, shortened training runs,
+  single-seed experiments and a limited pick curriculum.
+- Used approximate rewards, prepared place reset states and
+  limited checkpoint screening.
+- Selected the place checkpoint using standalone performance.
+- Corrected the placement velocity predicate after training
+  without retraining. Earlier placement results are therefore
+  provisional.
+- Used approximate evaluation predicates, incomplete precondition
+  checks and a single practice seed without an independent
+  state-log judge.
+- Reliable learned manipulation and successful end-to-end
+  pick-and-place behavior remain incomplete.
 
-Preliminary checkpoint screening reported 3/128 successful
-picks for the selected pick checkpoint and 28/128 successful
-placements for the selected place checkpoint. The preliminary
-placement results used an incorrect velocity predicate and
-do not establish performance under the corrected condition.
+Future work: Improve rewards, expand curriculum training, train
+with multiple seeds, retrain placement using corrected conditions
+and actual pick handover states, and improve the evaluation judge.
 
-Additional reinforcement learning development is estimated
-at 3-5 hours, with approximately 10-16 hours of GPU training
-and evaluation. Engineering source investigation and CAD
-synchronization corrections would require additional time.
+An estimated 3-5 hours of additional reinforcement learning
+development and 10-16 hours of GPU training and evaluation
+would support these improvements. Engineering corrections
+would require additional time.
 
-These are approximate estimates rather than guarantees
-of successful policy convergence.
-
-Official grading was not performed. The remaining mandatory
-CAD synchronization findings prevent full course compliance,
-and successful end-to-end manipulation remains future work.
+Official course grading was not performed.
 
 ## 9. Conclusion
 
